@@ -44,7 +44,7 @@ const TXT = {
     'judgeNow': '🎧 <b>Du bist Schiri.</b> Team {team} hat gebuzzert. Hör zu, was gesagt wird, dann tippe das Ergebnis.',
     'bothRight': '✓ Titel und Interpret richtig', 'onlyTitle': 'Nur Titel richtig', 'onlyArtist': 'Nur Interpret richtig', 'titleRight': 'Titel richtig', 'artistRight': 'Interpret richtig', 'allWrong': '✗ Falsch',
     'taken': 'Schon vergeben: {what} ({team})', 'wTitle': 'Titel', 'wArtist': 'Interpret', 'wBoth': 'Titel und Interpret',
-    'talkOver': 'Sprechzeit vorbei. Besprecht euch kurz und tippe dann das Ergebnis.', 'misfire': 'Versehentlich gedrückt, weiter ohne Sperre', 'timeLeft': 'Antwortzeit', 'tapNow': '👇 Tippe jetzt auf das Ergebnis (kein Zeitlimit)',
+    'talkOver': 'Sprechzeit vorbei. Kurz besprechen, dann das Ergebnis tippen.', 'misfire': 'Versehentlich gedrückt, weiter ohne Sperre', 'timeLeft': 'Antwortzeit', 'tapNow': '👇 Tippe jetzt auf das Ergebnis (kein Zeitlimit)',
     'buzzed': 'hat gebuzzert', 'youBuzzed': 'Du hast gebuzzert! Sag jetzt laut Titel UND Interpret.', 'quiet': 'Psst, nicht reinrufen.', 'isJudging': '{name} ist Schiri', 'sayOut': 'Sagt eure Antwort laut',
     'skip': 'Song überspringen', 'skipAsk': 'Wirklich überspringen?', 'pause': 'Pause', 'resume': 'Weiter', 'pauseBanner': '⏸ Pause – der Host ({name}) drückt gleich auf Weiter', 'pauseHost': '⏸ Pause. Tippe unten auf Weiter.', 'pauseBuzz': 'Pause', 'offline': 'OFFLINE', 'offlineBanner': 'Keine Internetverbindung. Das Spiel verbindet sich gleich wieder.', 'tv.offline': 'Keine Internetverbindung', 'tv.pauseBig': '⏸ Pause', 'e.paused': 'Das Spiel macht gerade Pause.',
     // reveal
@@ -68,6 +68,7 @@ const TXT = {
     'tv.scoreTime': 'Punkte im Verlauf', 'tv.players': 'Spieler', 'tv.start': 'Start', 'tv.song': 'Song {n}', 'tv.again': '🎤 Noch eine Runde? Der Host ({name}) tippt auf dem Handy „Nochmal spielen“.', 'tv.legend': '🏆 meiste Punkte · ⚡ schnellster Buzzer · 🎯 treffsicherste (ab 2 Buzzern)',
     'tv.prompt': 'Noch da? Zurücksetzen in <b>{n}</b> s, tippe irgendwo, um weiterzuspielen', 'tv.gate': '▶ Zum Starten tippen', 'tv.gateP': 'Schaltet den Ton für heute Abend ein', 'tv.musicOff': 'Musik aus', 'tv.loading': '♪ lädt …', 'tv.starting': '♪ startet …', 'tv.paused': '♪ pausiert (auf die Seite klicken)',
     'tv.another': 'Es läuft schon eine andere TV-Seite', 'tv.anotherP': 'Schließe die andere und lade diese Seite neu.', 'tv.videoErr': 'Video nicht verfügbar (YouTube-Fehler {n}), weiter zum nächsten Song', 'tv.musicTitle': 'Musik an/aus',
+    'dunno': '🤷 Kenne ich nicht', 'dunnoOn': '✓ Kenne ich nicht (nochmal tippen = zurück)', 'tv.dunno': '{n} von {m} kennen den Song nicht', 'tv.voided': 'Niemand kannte ihn. Der Song zählt nicht, ein neuer kommt.', 'voidedP': 'Zählt nicht, gleich kommt ein neuer Song.', 'tv.lets': 'Los geht\'s!', 'cats.label': 'Welche Kategorien?', 'cats.hint': 'Mindestens eine bleibt aktiv.',
   },
   en: {
     'r.teams': 'Two teams.', 'r.teams.t': 'Pick Team A or B.',
@@ -125,6 +126,7 @@ const TXT = {
     'tv.scoreTime': 'Score over time', 'tv.players': 'Players', 'tv.start': 'start', 'tv.song': 'song {n}', 'tv.again': '🎤 Ready for another round? The host ({name}) taps “Play again” on their phone.', 'tv.legend': '🏆 most points · ⚡ fastest buzzer · 🎯 sharpest (2+ buzzes)',
     'tv.prompt': 'Still there? Resetting in <b>{n}</b> s — tap anywhere to keep playing', 'tv.gate': '▶ Tap to start', 'tv.gateP': 'Turns on the sound for tonight', 'tv.musicOff': 'Music off', 'tv.loading': '♪ loading…', 'tv.starting': '♪ starting…', 'tv.paused': '♪ paused (click the page)',
     'tv.another': 'Another TV page is already running', 'tv.anotherP': 'Close the other one, then reload this page.', 'tv.videoErr': 'Video unavailable (YouTube error {n}), moving on to the next song', 'tv.musicTitle': 'Music on/off',
+    'dunno': '🤷 I do not know it', 'dunnoOn': '✓ I do not know it (tap again to undo)', 'tv.dunno': '{n} of {m} do not know the song', 'tv.voided': 'Nobody knew it. The song does not count, a new one follows.', 'voidedP': 'Does not count, a new song is coming.', 'tv.lets': 'Let\'s go!', 'cats.label': 'Which categories?', 'cats.hint': 'At least one stays on.',
   },
 };
 let lang = 'de';

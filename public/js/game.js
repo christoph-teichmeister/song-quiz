@@ -1,7 +1,8 @@
 // Pure game state machine. No I/O: server.js feeds it actions and ticks.
 // Phases: lobby -> howto -> pickfront (first song only) -> countdown -> playing <-> verify -> reveal -> (countdown | end)
-export const T = { countdown: 3000, reveal: 10000, revealLast: 4000, idle: 180000, prompt: 15000, introMs: 5000, speedMs: 5000, answer: 15000, skipWarn: 10000 }; // answer: time to speak after a buzz (a bar on the screens); the judge has no time limit and may talk it over
+export const T = { countdown: 3000, reveal: 10000, revealLast: 4000, idle: 180000, prompt: 15000, introMs: 5000, speedMs: 5000, answer: 15000, skipWarn: 15000, letsgo: 1500 }; // answer: time to speak after a buzz (a bar on the screens); the judge has no time limit and may talk it over
 const IDLE_PHASES = ['lobby', 'howto', 'pickfront', 'end']; // the idle reset never fires while a song is running
+const SKIPS = [0, 30, 45, 60, 90]; export const SPARE = 5; // SPARE: extra songs drawn at the start, they replace songs nobody knew
 const other = (t) => (t === 'A' ? 'B' : 'A');
 // nobody may pile onto a team while the other one is still empty: that is how a 2 vs 0 comes about (the first player of the other team has to go first)
 export const canJoin = (players, pid, x) => { const n = (t) => players.filter((q) => q.id !== pid && q.team === t).length; return n(x) === 0 || n(x === 'A' ? 'B' : 'A') > 0; };
@@ -17,7 +18,7 @@ export function createSession(hostName, now, hostId) {
     phase: 'lobby',
     players: { [host.id]: host },
     teams: { A: { score: 0, front: null, ready: false, rot: 0 }, B: { score: 0, front: null, ready: false, rot: 0 } },
-    settings: { list: null, mode: 'normal', length: 10, buzzers: 'front', autoskip: 45 }, skipAt: 0, undo: null, cfg: null, // cfg: what the host currently picks in the lobby (mirrored read-only on the other phones); skipAt: when the auto-skip fires (0 = not running); undo: snapshot before the judge's last ruling
+    settings: { list: null, mode: 'normal', length: 10, buzzers: 'front', autoskip: 60 }, skipAt: 0, undo: null, cfg: null, // cfg: what the host currently picks in the lobby (mirrored read-only on the other phones); skipAt: when the auto-skip fires (0 = not running); undo: snapshot before the judge's last ruling
    
     songs: [], idx: 0, locked: [], buzz: null, startedAt: 0, playMs: 0, got: { title: null, artist: null }, until: 0, // playMs: song time before the current stretch (a wrong answer pauses the song)
     lastActivity: now, promptUntil: 0, paused: null, // paused: { at } while the host has stopped the clock
@@ -53,7 +54,7 @@ export function act(s, pid, a, now) {
       return null;
     case 'cfg': { // the host's lobby picks, stored so the other phones can show them
       if (pid !== s.hostId || s.phase !== 'lobby') return 'host only';
-      s.cfg = { list: typeof a.list === 'string' ? a.list : null, mode: ['intro', 'speed'].includes(a.mode) ? a.mode : 'normal', length: clampLen(a.length), buzzers: a.buzzers === 'all' ? 'all' : 'front', autoskip: [0, 30, 45, 60].includes(a.autoskip) ? a.autoskip : 45, scroll: Math.max(0, Math.min(1, +a.scroll || 0)) }; // scroll: how far down the host has scrolled, 0..1, so watching phones follow
+      s.cfg = { list: typeof a.list === 'string' ? a.list : null, mode: ['intro', 'speed'].includes(a.mode) ? a.mode : 'normal', length: clampLen(a.length), buzzers: a.buzzers === 'all' ? 'all' : 'front', autoskip: SKIPS.includes(a.autoskip) ? a.autoskip : 60, cats: Array.isArray(a.cats) ? a.cats.filter((x) => typeof x === 'string').slice(0, 60) : null, scroll: Math.max(0, Math.min(1, +a.scroll || 0)) }; // scroll: how far down the host has scrolled, 0..1, so watching phones follow
       return null;
     }
     case 'start': {
@@ -61,10 +62,10 @@ export function act(s, pid, a, now) {
       a = { ...a, ...s.cfg, list: s.cfg?.list || a.list }; // the stored picks win
       if (!members(s, 'A').length || !members(s, 'B').length) return 'both teams need a player';
       if (!a.songs?.length) return 'no songs';
-      s.settings = { list: a.list, special: a.songs.every((x) => x.special), mode: a.mode || 'normal', length: clampLen(a.length), buzzers: a.buzzers === 'all' ? 'all' : 'front', autoskip: [0, 30, 45, 60].includes(a.autoskip) ? a.autoskip : 45 }; // autoskip: seconds without a buzz, 0 = off
+      s.settings = { list: a.list, special: a.songs.every((x) => x.special), mode: a.mode || 'normal', length: clampLen(a.length), buzzers: a.buzzers === 'all' ? 'all' : 'front', autoskip: SKIPS.includes(a.autoskip) ? a.autoskip : 60 }; // autoskip: seconds without a buzz, 0 = off
       s.undo = null; s.skipAt = 0;
-      s.songs = shuffle(a.songs).slice(0, s.settings.length);
-      s.idx = 0; s.gameNo++; s.stats = {}; s.timeline = [{ A: 0, B: 0 }];
+      s.songs = a.songs.slice(0, s.settings.length); s.spare = a.songs.slice(s.settings.length); // the caller (buildPool) already mixed them; the rest are spares for songs nobody knew
+      s.idx = 0; s.touched = false; s.dunno = {}; s.voided = false; s.lets = false; s.gameNo++; s.stats = {}; s.timeline = [{ A: 0, B: 0 }];
       s.phase = 'howto'; s.ack = {}; // everyone with a team confirms the rules first
       return null;
     }
@@ -89,12 +90,13 @@ export function act(s, pid, a, now) {
     case 'ready': {
       if (s.phase !== 'pickfront' || !p.team || s.teams[p.team].front !== pid) return 'front only';
       s.teams[p.team].ready = true;
-      if (s.teams.A.ready && s.teams.B.ready) startCountdown(s, now);
+      if (s.teams.A.ready && s.teams.B.ready) startCountdown(s, now, true);
       return null;
     }
     case 'buzz': {
       const all = s.settings.buzzers === 'all';
       if (s.phase !== 'playing' || !p.team || (!all && s.teams[p.team].front !== pid) || s.locked.includes(p.team)) return 'cannot buzz';
+      s.touched = true;
       s.buzz = { team: p.team, at: s.playMs + now - s.startedAt, pid, until: now + T.answer }; // at = song time in ms, until = end of speaking time
       s.phase = 'verify'; s.skipAt = 0; s.undo = null;
       if (all) { const c = members(s, other(p.team)); s.judge = c.length > 1 ? choose(s, c) : null; } // everyone buzzes, so the judge comes from the other team (alone there: that player judges and is locked afterwards)
@@ -108,15 +110,22 @@ export function act(s, pid, a, now) {
     case 'undo': // the judge takes back the last ruling (wrong tap): back to verify for the same buzz
       if (!undoable(s, pid)) return 'not now';
       return restore(s, now);
+    case 'dunno': { // "I do not know this song": when every player says so, the song is replaced (see reveal)
+      if (s.phase !== 'playing' || !p.team) return 'not now';
+      if (s.dunno[pid]) delete s.dunno[pid]; else s.dunno[pid] = true;
+      if (Object.values(s.players).filter((q) => q.team).every((q) => s.dunno[q.id])) return reveal(s, now, !s.touched);
+      return null;
+    }
     case 'misfire': // the buzz was a slip: back to the song, nobody is locked, nothing counts
       if (s.phase !== 'verify') return 'not now';
+      s.touched = false;
       if (s.judge ? pid !== s.judge : p.team !== other(s.buzz.team)) return 'judge only';
       return resume(s, now);
     case 'skip': // host moves on when something is stuck (dead phone, broken video, nobody knows the song)
       if (pid !== s.hostId) return 'host only';
-      if (s.phase === 'pickfront') return startCountdown(s, now);
+      if (s.phase === 'pickfront') return startCountdown(s, now, true);
       if (!['countdown', 'playing', 'verify'].includes(s.phase)) return 'not now';
-      return reveal(s, now);
+      return reveal(s, now, s.phase !== 'verify' && !s.touched); // nobody buzzed: the song does not count
     case 'pause':
       if (pid !== s.hostId) return 'host only';
       if (!['countdown', 'playing', 'verify', 'reveal'].includes(s.phase)) return 'not now';
@@ -153,9 +162,9 @@ function choose(s, c) {
   return l.length ? l[Math.floor(Math.random() * l.length)].id : null;
 }
 
-function startCountdown(s, now) {
-  s.teams.A.ready = s.teams.B.ready = true;
-  s.phase = 'countdown'; s.until = now + T.countdown; s.judge = s.settings.buzzers === 'all' ? null : pickJudge(s); s.got = { title: null, artist: null };
+function startCountdown(s, now, first) { // first: the very first song gets a short "let's go" before the 3-2-1
+  s.teams.A.ready = s.teams.B.ready = true; s.lets = !!first; s.touched = false; s.dunno = {}; s.voided = false;
+  s.phase = 'countdown'; s.until = now + T.countdown + (first ? T.letsgo : 0); s.judge = s.settings.buzzers === 'all' ? null : pickJudge(s); s.got = { title: null, artist: null };
   return null;
 }
 
@@ -202,24 +211,26 @@ function pickFront(s, now) {
     s.teams[t].ready = all || m.length === 1;
   }
   s.locked = []; s.buzz = null; s.lastResult = null; s.judge = null; s.playMs = 0; s.got = { title: null, artist: null }; s.undo = null; s.skipAt = 0;
-  if (s.teams.A.ready && s.teams.B.ready) return startCountdown(s, now);
+  if (s.teams.A.ready && s.teams.B.ready) return startCountdown(s, now, true);
   s.phase = 'pickfront';
   return null;
 }
 
-function reveal(s, now) {
-  s.phase = 'reveal'; s.until = now + (s.idx + 1 >= s.songs.length ? T.revealLast : T.reveal); // after the last song the final screen comes sooner
+// voided: nobody buzzed (skip, auto-skip, everybody does not know it): the answer is shown, but the song does not count and a spare takes its place
+function reveal(s, now, voided) {
+  s.voided = !!voided && !!s.spare?.length;
+  s.phase = 'reveal'; s.until = now + (!s.voided && s.idx + 1 >= s.songs.length ? T.revealLast : T.reveal); // after the last song the final screen comes sooner
   s.buzz = null; s.skipAt = 0;
-  s.timeline.push({ A: s.teams.A.score, B: s.teams.B.score });
-  s.next = s.idx + 1 < s.songs.length ? planNext(s) : null; // decided now so the phones can announce who is up
+  if (!s.voided) s.timeline.push({ A: s.teams.A.score, B: s.teams.B.score });
+  s.next = s.voided || s.idx + 1 < s.songs.length ? planNext(s, s.voided) : null; // decided now so the phones can announce who is up
   return null;
 }
 
 // Next song: the next player in each team's rotation buzzes, a random other player judges.
-function planNext(s) {
+function planNext(s, same) { // same: the song is replaced, so the same front-persons try again
   if (s.settings.buzzers === 'all') return { A: null, B: null, judge: null };
   const front = {};
-  for (const t of ['A', 'B']) { const m = members(s, t); front[t] = m[s.teams[t].rot % m.length].id; }
+  for (const t of ['A', 'B']) { const m = members(s, t); front[t] = same ? s.teams[t].front : m[s.teams[t].rot % m.length].id; }
   const c = Object.values(s.players).filter((p) => p.team && p.id !== front.A && p.id !== front.B);
   return { A: front.A, B: front.B, judge: choose(s, c) };
 }
@@ -230,16 +241,16 @@ export function tick(s, now) {
   if (s.phase === 'countdown' && now >= s.until) { s.phase = 'playing'; s.startedAt = now; s.playMs = 0; }
   else if (s.phase === 'playing' && s.settings.mode === 'intro' && s.playMs + now - s.startedAt >= T.introMs) reveal(s, now);
   else if (s.phase === 'playing') { // nobody knows: after autoskip seconds without a buzz a warning runs, then the song is revealed (a buzz cancels it)
-    if (s.skipAt) { if (now >= s.skipAt) reveal(s, now); }
+    if (s.skipAt) { if (now >= s.skipAt) reveal(s, now, !s.touched); }
     else if (s.settings.autoskip && now - s.startedAt >= s.settings.autoskip * 1000) s.skipAt = now + T.skipWarn;
   } else if (s.phase === 'reveal' && now >= s.until) {
-    s.idx++;
+    if (s.voided) s.songs[s.idx] = s.spare.shift(); else s.idx++;
     if (s.idx >= s.songs.length) s.phase = 'end';
     else { // next song right away with the planned front-persons and judge
       const n = s.next || planNext(s);
-      for (const t of ['A', 'B']) { s.teams[t].front = n[t]; s.teams[t].rot++; s.teams[t].ready = true; }
+      for (const t of ['A', 'B']) { s.teams[t].front = n[t]; if (!s.voided) s.teams[t].rot++; s.teams[t].ready = true; }
       s.locked = []; s.buzz = null; s.lastResult = null; s.judge = n.judge; s.next = null; s.undo = null; s.playMs = 0; s.got = { title: null, artist: null };
-      s.phase = 'countdown'; s.until = now + T.countdown;
+      s.phase = 'countdown'; s.until = now + T.countdown; s.lets = false; s.touched = false; s.dunno = {}; s.voided = false;
     }
   }
   if (!IDLE_PHASES.includes(s.phase)) { s.promptUntil = 0; return null; }
@@ -261,7 +272,7 @@ export function view(s, pid, now) {
     judge: s.judge, judgeName: s.judge ? s.players[s.judge]?.name : null,
     teams: s.teams, settings: s.settings, idx: s.idx, total: s.songs.length, locked: s.locked, buzz: s.buzz,
     lastResult: s.lastResult, judged: Object.values(s.stats).reduce((a, p) => a + p.buzzes, 0), // judged: answers so far (the TV plays a sound for each)
-    got: s.got, skipAt: s.skipAt || 0, canUndo: undoable(s, pid), until: s.until, promptUntil: s.promptUntil, paused: !!s.paused,
+    got: s.got, voided: !!s.voided, lets: !!s.lets, dunno: Object.keys(s.dunno || {}).length, dunnoMe: !!s.dunno?.[pid], skipAt: s.skipAt || 0, canUndo: undoable(s, pid), until: s.until, promptUntil: s.promptUntil, paused: !!s.paused,
     videoId: pid === 'tv' ? song?.id : undefined, start: pid === 'tv' ? song?.start : undefined,
     answer: showAnswer && song ? { title: song.title, artist: song.artist, cat: song.cat } : undefined,
   };
@@ -296,22 +307,26 @@ export function awards(stats) {
   return out;
 }
 
-// The song pool for a new game: unplayed songs only, `played` is a Set of song ids that the caller keeps. Random draws a category first
-// (uniformly), then a song from it. When fewer unplayed songs are left than the game needs, everything is fresh again (reset: true).
-export function buildPool(lists, list, played, length, catalog = []) {
-  const cat = (id) => catalog.find((c) => c.id === id) || { id }, n = clampLen(length), seen = new Set(), ids = list === 'random' ? Object.keys(lists).filter((id) => inRandom(cat(id))) : [list];
+// The song pool for a new game: unplayed songs only, `played` is a Set of song ids that the caller keeps. Random mixes the categories (cats: only these, null = all):
+// the categories are dealt like cards (every one once, in random order, before any comes up twice), so the first `length` songs are as varied as the lists allow.
+// `extra` more songs follow as spares. When fewer unplayed songs are left than the game needs, everything is fresh again (reset: true).
+export function buildPool(lists, list, played, length, catalog = [], extra = 0, cats = null) {
+  const cat = (id) => catalog.find((c) => c.id === id) || { id }, n = clampLen(length), seen = new Set();
+  const ids = list === 'random' ? Object.keys(lists).filter((id) => inRandom(cat(id)) && (!cats?.length || cats.includes(id))) : [list];
   const all = Object.fromEntries(ids.map((id) => [id, (lists[id] || []).filter((x) => !seen.has(x.id) && seen.add(x.id)).map((x) => ({ ...x, cat: id, special: !!cat(id).special }))]));
   const count = (o) => Object.values(o).reduce((a, l) => a + l.length, 0);
   let pool = Object.fromEntries(ids.map((id) => [id, all[id].filter((x) => !played.has(x.id))]));
   const reset = count(pool) < Math.min(n, count(all));
   if (reset) pool = Object.fromEntries(ids.map((id) => [id, [...all[id]]]));
-  if (list !== 'random') return { songs: shuffle(pool[list]).slice(0, n), reset };
-  const songs = [];
-  for (let cats = ids.filter((id) => pool[id].length); songs.length < n && cats.length; cats = cats.filter((id) => pool[id].length)) {
-    const l = pool[cats[Math.floor(Math.random() * cats.length)]];
-    songs.push(l.splice(Math.floor(Math.random() * l.length), 1)[0]);
+  if (list !== 'random') { const l = shuffle(pool[list]); return { songs: [...l.slice(0, n), ...l.slice(n, n + extra)], reset }; }
+  const songs = [], want = n + extra;
+  for (const k of ids) pool[k] = shuffle(pool[k]);
+  while (songs.length < want) {
+    const round = shuffle(ids.filter((id) => pool[id].length));
+    if (!round.length) break;
+    for (const id of round) if (songs.length < want) songs.push(pool[id].pop());
   }
-  return { songs, reset };
+  return { songs: [...shuffle(songs.slice(0, n)), ...songs.slice(n)], reset };
 }
 
 // Admin edits live in the database ('songsIndex/<id>' = catalog entry or {deleted:true}, 'songs/<id>' = song list). They are laid over the static songs/*.json:

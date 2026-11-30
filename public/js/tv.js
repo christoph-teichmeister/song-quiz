@@ -1,4 +1,4 @@
-import { createSession, join, act, tick, view, awards, buildPool, inRandom, overlaySongs, T } from './game.js';
+import { createSession, join, act, tick, view, awards, buildPool, inRandom, overlaySongs, T, SPARE } from './game.js';
 import { qrSvg } from './qr.js';
 import { RULES, rulesFor } from './rules.js';
 import { t, getLang, setLang } from './i18n.js';
@@ -32,7 +32,7 @@ function drawFx() { // a draw: equal numbers of blue and orange bubbles drift up
     if (t - t0 < 7000) requestAnimationFrame(frame); else g.clearRect(0, 0, cv.width, cv.height);
   })(t0);
 }
-window.onYouTubeIframeAPIReady = () => { yt = new YT.Player('yt', { width: 320, height: 200, playerVars: { playsinline: 1, controls: 0 }, events: { onReady: () => { ytReady = true; audio(); }, onStateChange: (e) => { if (e.data === 0 && idleOn) ambient(); if (e.data === 0 && !idleOn) songOver(); setNp(idleOn ? ({ 1: '♪ ' + (yt.getVideoData?.().title || ''), 3: t('tv.loading'), '-1': t('tv.starting'), 2: t('tv.paused') }[e.data] ?? '') : ''); }, onError: (e) => { if (idleOn) return ambient(); console.error('SQ yt error', e.data); songOver(e.data); } } }); };
+window.onYouTubeIframeAPIReady = () => { yt = new YT.Player('yt', { width: 320, height: 200, playerVars: { playsinline: 1, controls: 0 }, events: { onReady: () => { ytReady = true; audio(); }, onStateChange: (e) => { if (e.data === 0 && idleOn) ambient(); if (e.data === 0 && !idleOn) songOver(); setNp(idleOn ? ({ 1: '♪ ' + (yt.getVideoData?.().title || '') + (ambCat ? ' · ' + catName(ambCat) : ''), 3: t('tv.loading'), '-1': t('tv.starting'), 2: t('tv.paused') }[e.data] ?? '') : ''); }, onError: (e) => { if (idleOn) return ambient(); console.error('SQ yt error', e.data); songOver(e.data); } } }); };
 
 // The song ran out or the video is broken while nobody buzzed: the host's skip moves the game on to the reveal.
 let videoErr = ''; // shown on the cover for a moment before the game moves on
@@ -55,7 +55,7 @@ function texts() { $('gate-b').textContent = t('tv.gate'); $('gate-p').textConte
 texts();
 addEventListener('click', () => { if (!unlocked) window.unlock(); }); addEventListener('keydown', () => { if (!unlocked) window.unlock(); });
 if (window.YT?.Player) window.onYouTubeIframeAPIReady(); // the API script may have loaded before this module ran
-if (new URLSearchParams(location.search).has('fast')) Object.assign(T, { countdown: 300, reveal: 1500, revealLast: 1500 }); // browser tests: short pauses
+if (new URLSearchParams(location.search).has('fast')) Object.assign(T, { countdown: 300, reveal: 1500, revealLast: 1500, letsgo: 300 }); // browser tests: short pauses
 if (new URLSearchParams(location.search).has('new')) localStorage.sqState = ''; // /?new starts clean
 try { const saved = JSON.parse(localStorage.sqState || 'null'); if (saved) session = saved; } catch {} // resume after a TV reload
 
@@ -123,7 +123,7 @@ function handle(m) {
   else if (m.act && session?.players[m.pid]) {
     const a = m.act;
     const played = loadPlayed();
-    if (a.type === 'start') { Object.assign(a, session.cfg, { list: session.cfg?.list || a.list }); const r = buildPool(lists, a.list, played, a.length, catalog); a.songs = r.songs; if (r.reset) played.clear(); } // never trust the phone's song list; no song twice, until too few are left
+    if (a.type === 'start') { Object.assign(a, session.cfg, { list: session.cfg?.list || a.list }); const r = buildPool(lists, a.list, played, a.length, catalog, SPARE, a.cats); a.songs = r.songs; if (r.reset) played.clear(); } // never trust the phone's song list; no song twice, until too few are left
     const err = act(session, m.pid, a, now());
     if (a.type === 'start' && !err) { session.songs.forEach((x) => played.add(x.id)); try { localStorage[PLAYED] = JSON.stringify([...played]); } catch {} } // "Again" keeps the memory
     if (err) { errs[m.pid] = err; setTimeout(() => { delete errs[m.pid]; publish(); }, 2500); }
@@ -182,7 +182,7 @@ const fr = (x) => S.settings.buzzers === 'all' ? t('tv.everyone') : esc(S.player
 const nl = (t) => Math.max(1, ((S.players.find((p) => p.id === S.teams[t].front)?.name || '').length) / 9); // font shrinks for long names
 const matchup = () => `<div class=matchup><div class="mu A"><small>Team A</small><b style="--n:${nl('A')}">${fr('A')}</b><span>${t('tv.atBuzzer')}</span></div><div class=vs>vs</div><div class="mu B"><small>Team B</small><b style="--n:${nl('B')}">${fr('B')}</b><span>${t('tv.atBuzzer')}</span></div></div>`;
 const cd = () => '<div class=cd><span id=cdn></span><div><i id=cdi></i></div></div>'; // static html; the number and bar are set in place (see tickCd) so the screen does not re-render
-const tickCd = () => { const left = Math.max(0, S.until - tvNow()), total = S.idx + 1 >= S.total ? T.revealLast : T.reveal, i = $('cdi'); $('cdn').textContent = t('tv.nextIn', { n: Math.ceil(left / 1000) }); if (!i.style.animationDuration) { i.style.animationDuration = total + 'ms'; i.style.animationDelay = '-' + (total - left) + 'ms'; } };
+const tickCd = () => { const left = Math.max(0, S.until - tvNow()), total = S.idx + 1 >= S.total && !S.voided ? T.revealLast : T.reveal, i = $('cdi'); $('cdn').textContent = t('tv.nextIn', { n: Math.ceil(left / 1000) }); if (!i.style.animationDuration) { i.style.animationDuration = total + 'ms'; i.style.animationDelay = '-' + (total - left) + 'ms'; } };
 const AW = { pts: '🏆', fast: '⚡', sharp: '🎯' };
 const sec = (ms) => (ms == null ? '–' : (ms / 1000).toFixed(1) + ' s');
 function chart(tl) { // score after every song, one line per team
@@ -204,7 +204,7 @@ function names(t) { return S.players.filter((p) => p.team === t).map((p) => esc(
 let sx = {}; // what the last render saw, to play an effect when something changes
 function sfx() {
   if (!S) { sx = { idle: true }; return; }
-  const n = S.judged, cd = S.phase === 'countdown' ? Math.ceil((S.until - tvNow()) / 1000) : 0, p = S.players.length, a = S.ack?.length ?? 0;
+  const n = S.judged, cd = S.phase === 'countdown' ? Math.ceil(Math.min(S.until - tvNow(), T.countdown) / 1000) : 0, p = S.players.length, a = S.ack?.length ?? 0;
   const play = (k, force) => { if (unlocked && (force || !S.paused)) try { SFX[k](ac()); } catch {} };
   const rd = (S.teams.A.ready ? 1 : 0) + (S.teams.B.ready ? 1 : 0), tms = S.players.map((x) => x.team).join();
   if (sx.idle && S.phase === 'lobby') play('join'); // the host opened a game
@@ -229,7 +229,7 @@ function render() {
   sfx();
   if (S) { if (prevPh !== undefined && prevPh !== 'verify' && S.phase === 'verify' && !S.paused) buzzFx(S.buzz.team); prevPh = S.phase; }
   setNp($('npt').textContent); $('off').textContent = t('tv.offline');
-  document.body.classList.toggle('paused', !!S?.paused);
+  document.body.classList.toggle('paused', !!S?.paused); document.body.classList.toggle('idlepage', !S);
   document.body.classList.toggle('ingame', !!S && ['pickfront', 'countdown', 'playing', 'verify', 'reveal'].includes(S.phase) && !!S.total); // room for the progress bar on top // freezes the CSS countdown bars
   $('pause').style.display = S?.paused ? 'flex' : 'none'; $('pause').textContent = t('tv.pauseBig');
   const prompt = S && S.promptUntil; $('prompt').style.display = prompt ? 'flex' : 'none';
@@ -255,17 +255,19 @@ function render() {
   if (ph === 'lobby') h = `<h1>${t('tv.join', { code: S.code })}</h1><div class="qrcard lobbyqr" style="margin:auto">${q(base + '/play?code=' + S.code + (rq ? '&' + rq : ''))}</div>${sc}<p>${t('tv.hostPicks', { name: esc(S.hostName) })}</p>${S.cfg ? `<p class=cfgline>${cfgLine()}</p>` : ''}`;
   else if (ph === 'howto') { const need = S.players.filter((p) => p.team), ok = S.ack || []; h = `<h1>${t('tv.howto')}</h1><div class=rulegrid>${rulesFor(S.settings.mode, S.settings.special).map((x) => `<div class=rule><i>${x.key && PICTO[x.key] ? pictos[PICTO[x.key]] : x.icon}</i><div><b>${x.title}</b><p>${x.text}</p></div></div>`).join('')}</div><div class=ackbar>${need.map((p) => `<span class="ack ${p.team}${ok.includes(p.id) ? ' ok' : ''}">${ok.includes(p.id) ? '✓' : '⏳'} ${esc(p.name)}</span>`).join('')}</div><h2>${t('tv.allReady', { n: ok.length, m: need.length })}</h2>`; }
   else if (ph === 'pickfront') h = `<h1>${t('tv.pickFront', { n: S.idx + 1, m: S.total })}</h1>${sc}<p>${t('tv.frontReady')}</p>`;
-  else if (ph === 'countdown') h = `<h2>${t('tv.songOf', { n: S.idx + 1, m: S.total })}</h2>${matchup()}<div class="big sm">${Math.max(1, Math.ceil((S.until - tvNow()) / 1000))}</div>${S.judgeName ? `<div class=judge-pill>${t('tv.judge', { name: esc(S.judgeName) })}</div>` : ''}`;
-  else if (ph === 'playing') { $('cover-t').textContent = videoErr || `${t('tv.songOf', { n: S.idx + 1, m: S.total })}${S.locked.length ? ' — ' + t('tv.locked', { teams: S.locked.map((x) => t('team') + ' ' + x).join(', ') }) : ''}`; $('cover-s').innerHTML = matchup() + (S.skipAt ? `<p style="font-size:max(2vw,18px);margin-top:2vh">${t('nobodyKnows', { n: Math.max(0, Math.ceil((S.skipAt - tvNow()) / 1000)) })}</p>` : ''); }
-  else if (ph === 'verify') { const left = Math.max(0, Math.ceil((S.buzz.until - tvNow()) / 1000)); $('cover-t').innerHTML = `<span class=${S.buzz.team}>${t('team')} ${S.buzz.team}</span> ${t('tv.buzzed')}${S.judgeName ? `<br><small>${t('tv.judges', { name: esc(S.judgeName) })}</small>` : ''}<br><small>${left ? t('tv.answerTime', { n: left }) : t('talkOver')}</small>`; $('cover-s').innerHTML = matchup(); }
-  else if (ph === 'reveal') h = `${S.next ? cd() : ''}<h1>${S.answer.title}</h1>${S.answer.artist ? `<h2>${S.answer.artist}</h2>` : ''}${S.settings.list === 'random' && S.answer.cat ? `<p>${esc(catName(S.answer.cat))}</p>` : ''}${S.lastResult ? `<p>${t('team')} ${S.lastResult.team}: +${S.lastResult.pts}</p>` : `<p>${t('tv.nobodyGotIt')}</p>`}${S.next && S.settings.buzzers !== 'all' ? `<h2>${t('tv.nextUp')}: <span class=A>${esc(S.next.names.A)}</span> (A) · <span class=B>${esc(S.next.names.B)}</span> (B)${S.next.names.judge ? ` · ${t('tv.judges', { name: esc(S.next.names.judge) })}` : ''}</h2>` : ''}${sc}`;
+  else if (ph === 'countdown') h = `<h2>${t('tv.songOf', { n: S.idx + 1, m: S.total })}</h2>${matchup()}${S.lets && S.until - tvNow() > T.countdown ? `<div class=lets>${t('tv.lets')}</div>` : `<div class="big sm">${Math.max(1, Math.ceil((Math.min(S.until - tvNow(), T.countdown)) / 1000))}</div>`}${S.judgeName ? `<div class=judge-pill>${t('tv.judge', { name: esc(S.judgeName) })}</div>` : ''}`;
+  else if (ph === 'playing') { $('cover-t').textContent = videoErr || `${t('tv.songOf', { n: S.idx + 1, m: S.total })}${S.locked.length ? ' — ' + t('tv.locked', { teams: S.locked.map((x) => t('team') + ' ' + x).join(', ') }) : ''}`; const mu = matchup(); if (coverKey !== mu) { coverKey = mu; $('cover-s').innerHTML = mu + '<p class=hintslot id=hs>&nbsp;</p>'; } // the slot is set in place, so the text fades in instead of moving the layout
+    const hs = $('hs'), msg = S.skipAt ? t('nobodyKnows', { n: Math.max(0, Math.ceil((S.skipAt - tvNow()) / 1000)) }) : S.dunno ? t('tv.dunno', { n: S.dunno, m: S.players.filter((p) => p.team).length }) : '';
+    if (msg && hs.textContent !== msg) hs.textContent = msg; hs.classList.toggle('on', !!msg); }
+  else if (ph === 'verify') { const left = Math.max(0, Math.ceil((S.buzz.until - tvNow()) / 1000)); $('cover-t').innerHTML = `<span class=${S.buzz.team}>${t('team')} ${S.buzz.team}</span> ${t('tv.buzzed')}${S.judgeName ? `<br><small>${t('tv.judges', { name: esc(S.judgeName) })}</small>` : ''}<br><small>${left ? t('tv.answerTime', { n: left }) : t('talkOver')}</small>`; coverKey = ''; $('cover-s').innerHTML = matchup(); }
+  else if (ph === 'reveal') h = `${S.next ? cd() : ''}<h1>${S.answer.title}</h1>${S.answer.artist ? `<h2>${S.answer.artist}</h2>` : ''}${S.settings.list === 'random' && S.answer.cat ? `<p>${esc(catName(S.answer.cat))}</p>` : ''}${S.voided ? `<p>${t('tv.voided')}</p>` : S.lastResult ? `<p>${t('team')} ${S.lastResult.team}: +${S.lastResult.pts}</p>` : `<p>${t('tv.nobodyGotIt')}</p>`}${S.next && S.settings.buzzers !== 'all' ? `<h2>${t('tv.nextUp')}: <span class=A>${esc(S.next.names.A)}</span> (A) · <span class=B>${esc(S.next.names.B)}</span> (B)${S.next.names.judge ? ` · ${t('tv.judges', { name: esc(S.next.names.judge) })}` : ''}</h2>` : ''}${sc}`;
   else if (ph === 'end') { const w = S.teams.A.score === S.teams.B.score ? t('tv.draw') : t('tv.wins', { team: S.teams.A.score > S.teams.B.score ? 'A' : 'B' }); h = `<h1>${w}</h1><div class=endscore><span class=A>Team A <b>${S.teams.A.score}</b></span> : <span class=B><b>${S.teams.B.score}</b> Team B</span></div><div class=endgrid><div class=panel><h3>${t('tv.scoreTime')}</h3>${S.timeline ? chart(S.timeline) : ''}</div><div class=panel><h3>${t('tv.players')}</h3>${S.stats ? statsTable() : ''}</div></div><p class=again>${t('tv.again', { name: esc(S.hostName) })}</p>`; }
   if (lastHtml !== h) { lastHtml = h; $('main').innerHTML = h; } // only touch the DOM on change so animations do not restart every tick
   if (ph === 'reveal' && S.next) tickCd();
   if (ph === 'end' && !confettiDone) { confettiDone = true; const draw = S.teams.A.score === S.teams.B.score; if (unlocked) try { draw ? sadTrombone() : applause(); } catch {} draw ? drawFx() : confetti(); } else if (ph !== 'end') confettiDone = false;
 }
 
-let lastHtml = '', confettiDone = false, tipI = Math.floor(Math.random() * 5);
+let coverKey = '', lastHtml = '', confettiDone = false, tipI = Math.floor(Math.random() * 5);
 function tipTick(next) { // the start page cycles through the rules, one short card at a time
   const el = $('tip'); if (!el) return;
   if (next) tipI++;
@@ -283,6 +285,7 @@ function confetti() { // one short burst at the end of a game
     if (t - t0 < 5000) requestAnimationFrame(frame); else g.clearRect(0, 0, cv.width, cv.height);
   })(t0);
 }
+const VOL = 100, FADE = 4000, AMBIENT_MS = 60000; // one volume everywhere; songs fade out over the last FADE ms of a reveal, background tracks after AMBIENT_MS
 let musicOn = localStorage.sqMusic !== 'off';
 function setNp(txt) { $('npt').textContent = txt; $('npb').textContent = musicOn ? '🔊' : '🔇'; $('np').style.display = (!S || S.phase === 'lobby') ? 'flex' : 'none'; }
 window.toggleMusic = () => {
@@ -290,22 +293,32 @@ window.toggleMusic = () => {
   if (!musicOn && idleOn) { idleOn = false; yt.stopVideo(); }
   setNp(musicOn ? '' : t('tv.musicOff')); if (musicOn) audio();
 };
+let lastVid = ''; // a replaced song has the same index, so the video id tells the new one
 let idleOn = false; // quiet background music on the start page and in the lobby
+let ambCat = '', ambAt = 0;
 function ambient() {
-  const all = Object.values(lists).flat();
+  const all = Object.entries(lists).flatMap(([id, l]) => l.map((x) => [id, x]));
   if (!musicOn) return;
   if (!all.length) return;
-  setNp(t('tv.starting')); yt.setVolume(25); yt.loadVideoById(all[Math.floor(Math.random() * all.length)].id); idleOn = true;
+  const [cat, song] = all[Math.floor(Math.random() * all.length)];
+  ambCat = cat; ambAt = now();
+  setNp(t('tv.starting')); yt.setVolume(VOL); yt.loadVideoById(song.id); idleOn = true;
 }
+// every 100 ms: fade out the end of a reveal and of a background track (the page timers cannot be too coarse, or the fade steps are audible)
+setInterval(() => {
+  if (!ytReady || S?.paused) return;
+  if (idleOn) { const left = AMBIENT_MS - (now() - ambAt); if (left <= 0) ambient(); else yt.setVolume(Math.round(VOL * Math.min(1, left / FADE))); }
+  else if (S?.phase === 'reveal') yt.setVolume(Math.round(VOL * Math.max(0, Math.min(1, (S.until - tvNow()) / FADE))));
+}, 100);
 
 function audio() {
   if (!ytReady) return;
   if (S?.paused) { yt.pauseVideo(); return; }
   if (!S || S.phase === 'lobby') { if (unlocked && musicOn && !idleOn) ambient(); return; }
-  if (idleOn) { idleOn = false; yt.stopVideo(); yt.setVolume(100); lastIdx = -1; } // leaving the lobby ends the quiet background music
+  if (idleOn) { idleOn = false; yt.stopVideo(); lastIdx = -1; } // leaving the lobby ends the quiet background music
   const p = S.phase;
-  if (p === 'playing') { if (S.idx !== lastIdx || !yt.getVideoData?.().video_id) { lastIdx = S.idx; yt.loadVideoById({ videoId: S.videoId, startSeconds: S.start || 0 }); } else yt.playVideo(); }
-  else if (p === 'verify') yt.pauseVideo();
+  if (p === 'playing') { yt.setVolume(VOL); if (S.idx !== lastIdx || !yt.getVideoData?.().video_id || S.videoId !== lastVid) { lastIdx = S.idx; lastVid = S.videoId; yt.loadVideoById({ videoId: S.videoId, startSeconds: S.start || 0 }); } else yt.playVideo(); }
+  else if (p === 'verify') { yt.setVolume(VOL); yt.pauseVideo(); }
   else if (p === 'reveal') yt.playVideo(); // the song runs on until the next countdown (also after intro mode / a buzz)
   else if (p === 'countdown') { yt.stopVideo(); lastIdx = -1; }
   else if (p === 'end' || p === 'pickfront') { yt.stopVideo(); lastIdx = -1; }

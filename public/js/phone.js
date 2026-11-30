@@ -13,7 +13,7 @@ const qs = new URLSearchParams(location.search);
 const sim = qs.get('p'); // /sim opens several fake phones: ?p=Anna gives a fixed player id and name
 const pid = sim ? 'sim-' + sim : (localStorage.sqPid ||= Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6));
 let S = null, pub = { session: false, catalog: [] };
-let cfg = { list: null, mode: 'normal', length: 10, custom: false, buzzers: 'front', autoskip: 45 }, modal = null, nameV = sim || localStorage.sqName || '', codeV = qs.get('code') || '';
+let cfg = { list: null, mode: 'normal', length: 10, custom: false, buzzers: 'front', autoskip: 60, cats: null }, modal = null, nameV = sim || localStorage.sqName || '', codeV = qs.get('code') || '';
 let lastKey = '', skipAsk = false, wl = null;
 let user = null, sheet = null, authMsg = '', games = null, delConfirm = false, homeRoom = null, adminPath = null, emailV = '', pwV = '', deferredInstall = null, installHint = '', lastModal = '';
 let pauseSince = 0, offline = false, offTimer = 0;
@@ -45,6 +45,7 @@ function cue() {
 const sync = () => act({ type: 'cfg', ...cfg, list: cfg.list || firstList(), scroll: scrollFrac() }); // the host's picks go to the session so the other phones can mirror them
 let cfgSent = false;
 const buzzNow = (el) => { sfx('buzz'); navigator.vibrate?.(40); el.classList.add('fire'); act({ type: 'buzz' }); };
+const randomCats = () => (pub.catalog || []).filter((c) => c.id !== 'random' && !c.special && c.random !== false).map((c) => c.id); // the categories Random draws from
 const MODES = ['normal', 'intro', 'speed'];
 const firstList = () => (pub.catalog || []).find((c) => c.id !== 'random')?.id; // Random is the first tile but not the default
 const langPill = () => `<button class=score-pill style="border:0;color:inherit;cursor:pointer" onclick="toggleLang()" aria-label="Language">${getLang() === 'de' ? '<b>DE</b> · EN' : 'DE · <b>EN</b>'}</button>`;
@@ -69,8 +70,9 @@ Object.assign(window, {
   pickMode: (m) => { cfg.mode = m; sync(); modal = m === 'normal' ? null : m; render(); },
   closeModal: () => { modal = null; render(); },
   pickBuzzers: (v) => { cfg.buzzers = v; sync(); render(); },
+  pickCat: (id) => { const all = randomCats(), on = new Set(cfg.cats?.length ? cfg.cats : all); on.has(id) ? on.size > 1 && on.delete(id) : on.add(id); cfg.cats = on.size === all.length ? null : [...on]; sync(); render(); },
   pickSkip: (n) => { cfg.autoskip = n; sync(); render(); },
-  start: () => act({ type: 'start', list: cfg.list || firstList(), mode: cfg.mode, length: cfg.length, buzzers: cfg.buzzers, autoskip: cfg.autoskip }),
+  start: () => act({ type: 'start', list: cfg.list || firstList(), mode: cfg.mode, length: cfg.length, buzzers: cfg.buzzers, autoskip: cfg.autoskip, cats: cfg.cats }),
   skip: () => { if (!skipAsk) { skipAsk = true; render(); } else { skipAsk = false; act({ type: 'skip' }); } },
   buzzNow,
   openSheet: async (k) => { sheet = k; authMsg = ''; delConfirm = false; if (k === 'account' && user) D.get(r('adminCheck')).then((sn) => { adminPath = typeof sn.val() === 'string' ? sn.val() : null; render(); }, () => { adminPath = null; }); // readable only by the admin account, so the secret path is not in this file
@@ -212,7 +214,8 @@ function game() {
   const pauseBtn = S.host && ['countdown', 'playing', 'verify', 'reveal'].includes(ph) ? `<div class=stack style="margin-top:1rem"><button class="btn ghost" onclick="act({type:'${S.paused ? 'resume' : 'pause'}'})">${S.paused ? '▶ ' + t('resume') : '⏸ ' + t('pause')}</button></div>` : '';
   const undoBtn = S.canUndo ? `<div class=stack style="margin-top:1rem"><button class="btn ghost" onclick="undoNow()">${t('undo')}</button></div>` : '';
   const sk = S.skipAt && ph === 'playing' ? (seenAt['s' + S.skipAt] ||= Date.now()) : 0; // nobody knows: the same 10 s warning as on the TV, on this phone's clock
-  const skipBanner = sk ? `<div class=judge-banner style="text-align:center">${t('nobodyKnows', { n: `<span id=skn>${skipLeft()}</span>` })}</div>` : '';
+  const skipBanner = ph === 'playing' ? `<div class="judge-banner skipslot${sk ? ' on' : ''}" style="text-align:center">${sk ? t('nobodyKnows', { n: `<span id=skn>${skipLeft()}</span>` }) : '&nbsp;'}</div>` : ''; // the slot is always there, so the warning fades in without moving anything
+  const dunnoBtn = ph === 'playing' && tm && !S.paused ? `<div class=stack style="margin-top:1rem"><button class="btn ghost${S.dunnoMe ? ' on' : ''}" onclick="act({type:'dunno'})">${S.dunnoMe ? t('dunnoOn') : t('dunno')}${S.dunno ? ` (${S.dunno}/${S.players.filter((p) => p.team).length})` : ''}</button></div>` : '';
   const skipBtn = S.host && ['pickfront', 'countdown', 'playing', 'verify'].includes(ph) && !S.paused ? `<div class=stack style="margin-top:2.5rem"><button class="btn ghost" onclick="skip()">${skipAsk ? t('skipAsk') : t('skip')}</button></div>` : '';
 
   if (ph === 'lobby') {
@@ -227,8 +230,9 @@ function game() {
         <div class=step><b>3</b>${t('step4')}${sm('tapChange')}</div><div class=seg>${[5, 10, 15].map((n) => `<button class="${!custom && c.length === n ? 'on' : ''}" ${tap(`pickLen(${n})`)}>${n}</button>`).join('')}<button class="${custom ? 'on' : ''}" ${tap('pickCustom()')}>${t('custom')}</button></div>
         ${custom ? (ro ? `<p class=hint>${t('songsN', { n: c.length })}</p>` : `<div class=stepper><button onclick="stepLen(-1)" aria-label="${t('fewer')}">−</button><input class=input id=len type=number inputmode=numeric min=1 max=50 value="${cfg.length}" oninput="setLen(this.value)"><button onclick="stepLen(1)" aria-label="${t('more')}">+</button></div>`) : ''}</div>
         <div class=label>${t('bz.label')}</div><div class=seg>${['front', 'all'].map((k) => `<button class="${c.buzzers === k ? 'on' : ''}" ${tap(`pickBuzzers('${k}')`)}>${t('bz.' + k)}</button>`).join('')}</div>
-        <div class=label>${t('as.label')}</div><div class=seg>${[0, 30, 45, 60].map((n) => `<button class="${c.autoskip === n ? 'on' : ''}" ${tap(`pickSkip(${n})`)}>${n ? n + ' s' : t('as.off')}</button>`).join('')}</div>
+        <div class=label>${t('as.label')}</div><div class=seg>${[0, 45, 60, 90].map((n) => `<button class="${c.autoskip === n ? 'on' : ''}" ${tap(`pickSkip(${n})`)}>${n ? n + ' s' : t('as.off')}</button>`).join('')}</div>
         <div class=step><b>4</b>${t('step2')}${sm('tapOne')}</div><div class=tiles>${cat.map((x) => `<button class="tile${x.id === sel ? ' on' : ''}" ${tap(`pickList('${x.id}')`)}><i>${x.emoji || '🎵'}</i><b>${esc(getLang() === 'de' && x.de ? x.de : x.name)}</b><span>${t('songsN', { n: x.count })}${x.special ? ' · ' + t('special') : ''}</span></button>`).join('')}</div>
+        ${sel === 'random' ? `<div class=label>${t('cats.label')}</div><div class=seg style="flex-wrap:wrap">${randomCats().map((id) => { const x = cat.find((q) => q.id === id), on = !c.cats?.length || c.cats.includes(id); return `<button class="${on ? 'on' : ''}" ${tap(`pickCat('${id}')`)}>${x.emoji || '🎵'} ${esc(getLang() === 'de' && x.de ? x.de : x.name)}</button>`; }).join('')}</div>` : ''}
         </div>`;
     }
     if (S.host) {
@@ -248,13 +252,13 @@ function game() {
     body = `${hdrP}<h2>${solo ? t('soloFront') : t('whoFront')}</h2><div class=stack>${solo ? '' : mem(tm).map((p) => `<button class="btn ghost${p.id === fr ? ' on' : ''}" onclick="act({type:'front',id:'${p.id}'})">${esc(p.name)}${p.id === fr ? ' 🎤' : ''}</button>`).join('')}</div>${skipBtn}`;
     if (fr === me.id) sticky = `<button class=btn onclick="readyNow()" ${S.teams[tm].ready ? 'disabled' : ''}>${S.teams[tm].ready ? t('waitOtherTeam') : t('ready')}</button>`;
   } else if (ph === 'countdown') {
-    body = `${hdrP}${judgeBanner}<h2 style="text-align:center;margin-top:6vh">${t('getReady')}<br><span class=dots><i></i><i></i><i></i></span></h2>${front ? `<p class=hint>${all ? t('allBuzz') : t('youFront')}</p>` : ''}${pauseBtn}${skipBtn}`;
+    body = `${hdrP}${judgeBanner}<h2 style="text-align:center;margin-top:6vh">${S.lets ? `<span class=lets style="font-size:3rem">${t('tv.lets')}</span>` : t('getReady')}<br><span class=dots><i></i><i></i><i></i></span></h2>${front ? `<p class=hint>${all ? t('allBuzz') : t('youFront')}</p>` : ''}${pauseBtn}${skipBtn}`;
     key = 'countdown' + S.idx;
   } else if (ph === 'playing') {
     key = 'playing' + S.idx;
     body = `${hdrP}${judgeBanner}${skipBanner}` + (front
       ? `<div class=center><button class=buzz id=buzz ${lk || S.paused || offline ? 'disabled' : ''} onclick="buzzNow(this)">${offline ? t('offline') : S.paused ? t('pauseBuzz') : lk ? t('locked') : t('buzz')}</button></div>`
-      : `<div class=center><h2>${lk ? t('teamLocked') : t('listening')}</h2><p class=hint>${lk ? t('otherTry') : t('frontBuzzes')}</p></div>`) + undoBtn + pauseBtn + skipBtn;
+      : `<div class=center><h2>${lk ? t('teamLocked') : t('listening')}</h2><p class=hint>${lk ? t('otherTry') : t('frontBuzzes')}</p></div>`) + dunnoBtn + undoBtn + pauseBtn + skipBtn;
   } else if (ph === 'verify') {
     const vk = S.idx + ':' + S.buzz.at, since = (seenAt['v' + vk] ||= Date.now()), clock = pauseSince || Date.now(), el = Math.min(clock - since, T.answer);
     const bar = `<div class=cdp><span>${el >= T.answer ? t('talkOver') : t('timeLeft')}</span><div><i style="animation-duration:${T.answer}ms;animation-delay:-${el}ms"></i></div></div>`;
@@ -275,7 +279,7 @@ function game() {
     const nextNote = upNext ? `<div class=judge-banner>${t('nextGuesser', { team: tm })}</div>` : judgeNext ? `<div class=judge-banner>${t('nextJudge')}</div>` : '';
     const rs = (seenAt['r' + S.idx] ||= Date.now()), el = Math.min((pauseSince || Date.now()) - rs, 10000);
     const cdp = nx ? `<div class=cdp><span>${t('nextSoon')}</span><div><i style="animation-duration:10000ms;animation-delay:-${el}ms"></i></div></div>` : '';
-    body = `${hdrP}${nextNote}${cdp}<div class=card><div class=answer>${esc(S.answer.title)}${S.answer.artist ? `<small>${esc(S.answer.artist)}</small>` : ''}</div></div>${S.settings.list === 'random' && S.answer.cat ? `<p class=hint>${esc(catName(S.answer.cat))}</p>` : ''}${lr ? `<p class=hint><b class=${lr.team}>${t('team')} ${lr.team}</b> ${lr.pts ? `+${lr.pts}` : t('noPoints')}</p>` : ''}<p class=hint>${nx ? '' : t('lastOne')}</p>${undoBtn}${pauseBtn}`;
+    body = `${hdrP}${nextNote}${cdp}<div class=card><div class=answer>${esc(S.answer.title)}${S.answer.artist ? `<small>${esc(S.answer.artist)}</small>` : ''}</div></div>${S.settings.list === 'random' && S.answer.cat ? `<p class=hint>${esc(catName(S.answer.cat))}</p>` : ''}${S.voided ? `<p class=hint>${t('voidedP')}</p>` : lr ? `<p class=hint><b class=${lr.team}>${t('team')} ${lr.team}</b> ${lr.pts ? `+${lr.pts}` : t('noPoints')}</p>` : ''}<p class=hint>${nx || S.voided ? '' : t('lastOne')}</p>${undoBtn}${pauseBtn}`;
   } else if (ph === 'end') {
     const draw = S.teams.A.score === S.teams.B.score, w = draw ? t('draw2') : t('winsT', { team: S.teams.A.score > S.teams.B.score ? 'A' : 'B' });
     const me2 = (S.stats || []).find((p) => p.id === me.id), aw = awards(S.stats || [])[me.id] || [];
