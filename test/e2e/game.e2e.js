@@ -112,7 +112,7 @@ test('host can skip a stuck song (two taps)', async () => {
   await skip.click();
   assert.match(await text(ph.Anna), /Wirklich überspringen/);
   await skip.click();
-  await waitText(tv, /Niemand hatte es/);
+  await waitText(tv, /Der Song zählt nicht/);
   assert.deepEqual(world.errors, []);
   await world.close();
 });
@@ -123,11 +123,11 @@ test('a song that ends or a broken video moves the game on by itself', async () 
   await ready(ph);
   await playing(ph);
   await tv.evaluate(() => window.__yt.o.events.onStateChange({ data: 0 }));   // video ended, nobody buzzed
-  await waitText(tv, /Niemand hatte es/);
+  await waitText(tv, /Der Song zählt nicht/);
   await playing(ph);                                                           // next song
   await tv.evaluate(() => window.__yt.o.events.onError({ data: 150 }));       // embedding blocked
   await waitText(tv, /nicht verfügbar/);
-  await waitText(tv, /Niemand hatte es/, 6000);
+  await waitText(tv, /Der Song zählt nicht/, 6000);
   assert.deepEqual(world.errors, []);
   await world.close();
 });

@@ -13,7 +13,7 @@ function setup() {
   assert.equal(s.phase, 'howto');
   act(s, h, { type: 'ack' }, now); act(s, b, { type: 'ack' }, now);       // both players confirm the rules
   assert.equal(s.phase, 'countdown');                                     // one player per team: nothing to choose, straight to the countdown
-  now += T.countdown; tick(s, now);
+  now += T.countdown + T.letsgo; tick(s, now);
   assert.equal(s.phase, 'playing');
   return { s, h, b, now };
 }
@@ -42,7 +42,7 @@ test('with a judge: wrong answer locks only the buzzer, other team may buzz, jud
   act(s, h, { type: 'front', id: h }, now); act(s, b, { type: 'front', id: b }, now);
   act(s, h, { type: 'ready' }, now); act(s, b, { type: 'ready' }, now);
   assert.ok([j1, j2].includes(s.judge));                   // never a front-person
-  now += T.countdown; tick(s, now);
+  now += T.countdown + T.letsgo; tick(s, now);
   act(s, h, { type: 'buzz' }, now);
   assert.equal(act(s, b, { type: 'verify', title: true }, now), 'judge only');
   assert.equal(view(s, b, now).answer, undefined);
@@ -81,7 +81,7 @@ test('after a reveal the next song starts with a countdown, fronts rotate', () =
   act(s, h, { type: 'skiphowto' }, now);
   const first = s.teams.A.front;
   act(s, first, { type: 'ready' }, now); act(s, b, { type: 'ready' }, now);
-  now += T.countdown; tick(s, now);
+  now += T.countdown + T.letsgo; tick(s, now);
   act(s, first, { type: 'buzz' }, now);
   act(s, s.judge, { type: 'verify', title: true, artist: true }, now);
   const planned = s.next.A;                                // announced during the reveal
@@ -125,7 +125,7 @@ function four(mode = 'normal', length = 2) {
   act(s, h, { type: 'skiphowto' }, now);
   const fa = s.teams.A.front, fb = s.teams.B.front;
   act(s, fa, { type: 'ready' }, now); act(s, fb, { type: 'ready' }, now);
-  now += T.countdown; tick(s, now);
+  now += T.countdown + T.letsgo; tick(s, now);
   return { s, h, fa, fb, now };
 }
 
@@ -260,7 +260,7 @@ test('resume keeps the intro clock: paused time does not eat the 5 seconds', () 
   act(s, h, { type: 'team', team: 'A' }, now); act(s, b, { type: 'team', team: 'B' }, now);
   act(s, h, { type: 'start', list: 'x', songs, length: 1, mode: 'intro' }, now);
   act(s, h, { type: 'skiphowto' }, now); act(s, h, { type: 'ready' }, now); act(s, b, { type: 'ready' }, now);
-  now += T.countdown; tick(s, now);
+  now += T.countdown + T.letsgo; tick(s, now);
   now += 3000; act(s, h, { type: 'pause' }, now);
   now += 600000; act(s, h, { type: 'resume' }, now);
   now += 1900; tick(s, now);
@@ -296,7 +296,7 @@ test('a paused reveal does not move on, and resumes with its full time left', ()
 
 test('after the last song the final screen comes sooner', () => {
   const { s, h, now } = setup();
-  s.idx = s.songs.length - 1; // last song
+  s.idx = s.songs.length - 1; s.spare = []; // last song
   act(s, h, { type: 'skip' }, now);
   assert.equal(s.phase, 'reveal');
   assert.equal(s.until, now + T.revealLast);
@@ -314,14 +314,14 @@ function room(n, opts = {}, len = 2) { // n players per team (A first), started 
   act(s, s.hostId, { type: 'skiphowto' }, now);
   return { s, ids };
 }
-const play = (s, now) => { now += T.countdown; tick(s, now); return now; };
+const play = (s, now) => { now += T.countdown + T.letsgo; tick(s, now); return now; };
 
-test('new settings are validated and default to front buzzers, auto-skip after 45 s', () => {
-  assert.deepEqual([room(1).s.settings.buzzers, room(1).s.settings.autoskip], ['front', 45]);
+test('new settings are validated and default to front buzzers, auto-skip after 60 s', () => {
+  assert.deepEqual([room(1).s.settings.buzzers, room(1).s.settings.autoskip], ['front', 60]);
   const { s } = room(1, { buzzers: 'all', autoskip: 0 });
   assert.deepEqual([s.settings.buzzers, s.settings.autoskip], ['all', 0]);
   const x = room(1, { buzzers: 'nope', autoskip: 99 }).s;
-  assert.deepEqual([x.settings.buzzers, x.settings.autoskip], ['front', 45]);
+  assert.deepEqual([x.settings.buzzers, x.settings.autoskip], ['front', 60]);
   assert.equal(view(s, s.hostId, 0).settings.buzzers, 'all');
 });
 
@@ -441,14 +441,14 @@ test('undo is refused after the next countdown started and while paused', () => 
 });
 
 // auto-skip
-test('auto-skip: after the set time without a buzz a 10 s warning runs, then the song is revealed', () => {
+test('auto-skip: after the set time without a buzz a warning runs, then the song is revealed', () => {
   const { s, ids } = room(1, { autoskip: 30 });
   let now = play(s, 0);
   tick(s, now + 29000); assert.equal(s.skipAt, 0);
   tick(s, now + 30000); assert.equal(s.skipAt, now + 30000 + T.skipWarn); assert.equal(s.phase, 'playing');
   assert.equal(view(s, ids.A[0], now).skipAt, s.skipAt);
-  tick(s, now + 39999); assert.equal(s.phase, 'playing');
-  tick(s, now + 40000); assert.equal(s.phase, 'reveal'); assert.equal(s.skipAt, 0); assert.equal(s.lastResult, null);
+  tick(s, now + 30000 + T.skipWarn - 1); assert.equal(s.phase, 'playing');
+  tick(s, now + 30000 + T.skipWarn); assert.equal(s.phase, 'reveal'); assert.equal(s.skipAt, 0); assert.equal(s.lastResult, null);
 });
 
 test('auto-skip: a buzz during the warning cancels it, and it is off with 0', () => {
@@ -472,8 +472,8 @@ test('auto-skip: the warning and the clock shift by the paused time', () => {
   tick(s, now + 100000); assert.equal(s.phase, 'playing');
   act(s, s.hostId, { type: 'resume' }, now + 62000);
   assert.equal(s.skipAt, at + 30000);
-  tick(s, now + 62000 + 8999); assert.equal(s.phase, 'playing');                    // 9 s of the warning are left at the pause
-  tick(s, now + 62000 + 9000); assert.equal(s.phase, 'reveal');
+  tick(s, now + 62000 + 13999); assert.equal(s.phase, 'playing');                    // 9 s of the warning are left at the pause
+  tick(s, now + 62000 + 14000); assert.equal(s.phase, 'reveal');
 });
 
 // pool: no repeats, random by category
@@ -520,9 +520,9 @@ test('host picks are stored for the other phones and used at start', () => {
   assert.equal(view(s, b, 0).hostName, 'host');
   assert.equal(act(s, b, { type: 'cfg', list: 'x' }, 0), 'host only');
   assert.equal(act(s, h, { type: 'cfg', list: 'x', mode: 'speed', length: 7, buzzers: 'all', autoskip: 30, scroll: 0.4 }, 0), null);
-  assert.deepEqual(view(s, b, 0).cfg, { list: 'x', mode: 'speed', length: 7, buzzers: 'all', autoskip: 30, scroll: 0.4 });
+  assert.deepEqual(view(s, b, 0).cfg, { list: 'x', mode: 'speed', length: 7, buzzers: 'all', autoskip: 30, cats: null, scroll: 0.4 });
   assert.equal(act(s, h, { type: 'cfg', mode: 'bogus', length: 999, buzzers: 'x', autoskip: 5 }, 0), null);
-  assert.deepEqual(view(s, b, 0).cfg, { list: null, mode: 'normal', length: 50, buzzers: 'front', autoskip: 45, scroll: 0 });
+  assert.deepEqual(view(s, b, 0).cfg, { list: null, mode: 'normal', length: 50, buzzers: 'front', autoskip: 60, cats: null, scroll: 0 });
   act(s, h, { type: 'cfg', list: 'x', mode: 'speed', length: 1, buzzers: 'all', autoskip: 0 }, 0);
   assert.equal(act(s, h, { type: 'start', list: 'other', mode: 'normal', length: 2, songs }, 0), null); // the stored picks win
   assert.deepEqual(s.settings, { list: 'x', special: false, mode: 'speed', length: 1, buzzers: 'all', autoskip: 0 });
@@ -580,4 +580,49 @@ test('no 2 vs 0: nobody may pile onto a team while the other is empty; the lone 
   assert.equal(act(s, c, { type: 'team', team: 'A' }, 0), null, 'both teams have someone: free choice');
   assert.equal(act(s, b, { type: 'team', team: 'A' }, 0), 'unbalanced', 'the lone player of B cannot swap sides (that would empty B)');
   assert.equal(act(s, c, { type: 'team', team: 'B' }, 0), null);
+});
+
+// a song nobody knows does not count: a spare takes its place, N stays
+function spareRoom() {
+  const { s, h, b, now } = setup();
+  s.spare = [{ id: 'sp', title: 'Spare', artist: 'S' }];
+  return { s, h, b, now };
+}
+test('nobody knows (host skip): reveal, then a spare replaces the song at the same index, N and timeline unchanged', () => {
+  const { s, h, now } = spareRoom();
+  const first = s.songs[0].id, tl = s.timeline.length;
+  assert.equal(act(s, h, { type: 'skip' }, now), null);
+  assert.equal(s.phase, 'reveal'); assert.equal(s.voided, true); assert.equal(s.timeline.length, tl);
+  tick(s, now + T.reveal);
+  assert.equal(s.phase, 'countdown'); assert.equal(s.idx, 0); assert.equal(s.songs.length, 1); assert.notEqual(s.songs[0].id, first); assert.equal(s.songs[0].id, 'sp');
+  assert.equal(s.spare.length, 0); assert.equal(s.lets, false);
+});
+test('nobody knows: every player tapping "dunno" voids the song, one missing does not', () => {
+  const { s, h, b, now } = spareRoom();
+  act(s, h, { type: 'dunno' }, now); assert.equal(s.phase, 'playing'); assert.equal(view(s, h, now).dunno, 1);
+  act(s, h, { type: 'dunno' }, now); assert.equal(view(s, h, now).dunno, 0); // tapping again takes it back
+  act(s, h, { type: 'dunno' }, now); act(s, b, { type: 'dunno' }, now);
+  assert.equal(s.phase, 'reveal'); assert.equal(s.voided, true);
+});
+test('a song that somebody buzzed on counts normally, and without spares nothing is replaced', () => {
+  const { s, h, now } = spareRoom();
+  act(s, h, { type: 'buzz' }, now);
+  assert.equal(s.touched, true);
+  const r = setup(); r.s.spare = [];
+  act(r.s, r.h, { type: 'skip' }, r.now);
+  assert.equal(r.s.voided, false); assert.equal(r.s.timeline.length, 2);
+});
+test('random pool: categories are dealt round-robin, spares follow, selection limits categories', () => {
+  for (let i = 0; i < 50; i++) {
+    const r = buildPool(lists, 'random', new Set(), 3, CAT, 2).songs;
+    assert.equal(r.length, 5); assert.equal(new Set(r.slice(0, 3).map((x) => x.cat)).size, 3);
+  }
+  const only = buildPool(lists, 'random', new Set(), 4, CAT, 0, ['b', 'c']).songs;
+  assert.ok(only.every((x) => ['b', 'c'].includes(x.cat))); assert.equal(only.filter((x) => x.cat === 'b').length, 2);
+});
+test('first song gets a "let us go" before the countdown', () => {
+  const now = 0, s = createSession('host', now), h = s.hostId, b = join(s, 'bob', now).id;
+  act(s, h, { type: 'team', team: 'A' }, now); act(s, b, { type: 'team', team: 'B' }, now);
+  act(s, h, { type: 'start', list: 'x', songs, length: 1 }, now); act(s, h, { type: 'ack' }, now); act(s, b, { type: 'ack' }, now);
+  assert.equal(s.until, T.countdown + T.letsgo); assert.equal(view(s, h, now).lets, true);
 });
