@@ -48,7 +48,7 @@ let cfgSent = false;
 const buzzNow = (el) => { sfx('buzz'); navigator.vibrate?.(40); el.classList.add('fire'); act({ type: 'buzz' }); };
 const randomCats = () => (pub.catalog || []).filter((c) => c.id !== 'random' && c.random !== false).map((c) => c.id); // the categories Random draws from
 const MODES = ['normal', 'intro', 'speed'];
-const firstList = () => (pub.catalog || []).find((c) => c.id !== 'random')?.id; // Random is the first tile but not the default
+const firstList = () => (pub.catalog || []).find((c) => c.id !== 'random')?.id; // Random is the last tile (its category picker opens right under it) and not the default
 const langPill = () => `<button class=score-pill style="border:0;color:inherit;cursor:pointer" onclick="toggleLang()" aria-label="Language">${getLang() === 'de' ? '<b>DE</b> · EN' : 'DE · <b>EN</b>'}</button>`;
 // handlers for inline onclick
 Object.assign(window, {
@@ -232,7 +232,7 @@ function game() {
         ${custom ? (ro ? `<p class=hint>${t('songsN', { n: c.length })}</p>` : `<div class=stepper><button onclick="stepLen(-1)" aria-label="${t('fewer')}">−</button><input class=input id=len type=number inputmode=numeric min=1 max=50 value="${cfg.length}" oninput="setLen(this.value)"><button onclick="stepLen(1)" aria-label="${t('more')}">+</button></div>`) : ''}</div>
         <div class=label>${t('bz.label')}</div><div class=seg>${['front', 'all'].map((k) => `<button class="${c.buzzers === k ? 'on' : ''}" ${tap(`pickBuzzers('${k}')`)}>${t('bz.' + k)}</button>`).join('')}</div>
         <div class=label>${t('as.label')}</div><div class=seg>${[0, 45, 60, 90].map((n) => `<button class="${c.autoskip === n ? 'on' : ''}" ${tap(`pickSkip(${n})`)}>${n ? n + ' s' : t('as.off')}</button>`).join('')}</div>
-        <div class=step><b>4</b>${t('step2')}${sm('tapOne')}</div><div class=tiles>${cat.map((x) => `<button class="tile${x.id === sel ? ' on' : ''}" ${tap(`pickList('${x.id}')`)}><i>${x.emoji || '🎵'}</i><b>${esc(getLang() === 'de' && x.de ? x.de : x.name)}</b><span>${t('songsN', { n: x.count })}${x.special ? ' · ' + t('special') : ''}</span></button>${x.id === 'random' && sel === 'random' ? `<div class=label style="grid-column:1/-1;margin:0">${t('cats.label')}</div><div class=seg style="flex-wrap:wrap;grid-column:1/-1">${randomCats().map((id) => { const x = cat.find((q) => q.id === id), on = !c.cats?.length || c.cats.includes(id); return `<button class="${on ? 'on' : ''}" ${tap(`pickCat('${id}')`)}>${x.emoji || '🎵'} ${esc(getLang() === 'de' && x.de ? x.de : x.name)}</button>`; }).join('')}</div>` : ''}`).join('')}</div>
+        <div class=step><b>4</b>${t('step2')}${sm('tapOne')}</div><div class=tiles>${[...cat.filter((x) => x.id !== 'random'), ...cat.filter((x) => x.id === 'random')].map((x) => `<button class="tile${x.id === sel ? ' on' : ''}" ${tap(`pickList('${x.id}')`)}><i>${x.emoji || '🎵'}</i><b>${esc(getLang() === 'de' && x.de ? x.de : x.name)}</b><span>${t('songsN', { n: x.count })}${x.special ? ' · ' + t('special') : ''}</span></button>${x.id === 'random' && sel === 'random' ? `<div class=label style="grid-column:1/-1;margin:0">${t('cats.label')}</div><div class=seg style="flex-wrap:wrap;grid-column:1/-1">${randomCats().map((id) => { const x = cat.find((q) => q.id === id), on = !c.cats?.length || c.cats.includes(id); return `<button class="${on ? 'on' : ''}" ${tap(`pickCat('${id}')`)}>${x.emoji || '🎵'} ${esc(getLang() === 'de' && x.de ? x.de : x.name)}</button>`; }).join('')}</div>` : ''}`).join('')}</div>
         </div>`;
     }
     if (S.host) {
