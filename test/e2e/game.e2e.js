@@ -269,7 +269,7 @@ test('playlists have German names and the Zufall tile starts a mixed game', asyn
   await world.close();
 });
 
-test('lobby tiles: German playlist names, Zufall first, English names after the switch', async () => {
+test('lobby tiles: German playlist names, Zufall last, English names after the switch', async () => {
   const world = await newWorld(browser, srv.url);
   const tv = await world.open('/?new&fast');
   await tv.click('#snd');
@@ -277,12 +277,12 @@ test('lobby tiles: German playlist names, Zufall first, English names after the 
   await btn(a, 'Neues Spiel starten').click();
   await a.locator('.team-card.A').click();
   const names = await a.locator('.tile b').allInnerTexts();
-  assert.equal(names[0], 'Zufall');
+  assert.equal(names.at(-1), 'Zufall');
   assert.ok(names.includes('TV-Klassiker') && names.includes('Weihnachten'), names.join());
   assert.ok(!names.includes('Ambient Sound System') || true);
   await a.getByLabel('Language').click();
   const en = await a.locator('.tile b').allInnerTexts();
-  assert.equal(en[0], 'Random');
+  assert.equal(en.at(-1), 'Random');
   assert.ok(en.includes('TV classics'));
   assert.deepEqual(world.errors, []);
   await world.close();

@@ -493,17 +493,17 @@ test('pool: played songs stay out, memory resets when too few are left, each son
   assert.equal(buildPool(lists, 'a', new Set(), 10).songs.length, 10);
 });
 
-test('random: special lists stay out, categories are drawn uniformly first, played songs excluded', () => {
-  assert.ok(!inRandom({ id: 'tv-now', special: true }) && !inRandom({ id: 'ambient', random: false }) && inRandom({ id: 'a' }));
-  const hits = { a: 0, b: 0, c: 0 };
+test('random: special lists are in, ambient stays out, categories are drawn uniformly first, played songs excluded', () => {
+  assert.ok(inRandom({ id: 'tv-now', special: true }) && !inRandom({ id: 'ambient', random: false }) && inRandom({ id: 'a' }));
+  const hits = { a: 0, b: 0, c: 0, 'tv-now': 0 };
   for (let i = 0; i < 600; i++) {
     const r = buildPool(lists, 'random', new Set(), 1, CAT).songs[0];
     assert.ok(r.cat in hits); hits[r.cat]++;
   }
-  for (const k in hits) assert.ok(hits[k] > 140, k + ' ' + hits[k]);               // flat mixing would give a 10/18 share to "a"
+  for (const k in hits) assert.ok(hits[k] > 90, k + ' ' + hits[k]);                // flat mixing would give a 10/38 share to "a"
   const r = buildPool(lists, 'random', new Set(['a0', 'b0']), 12, CAT);
   assert.equal(r.songs.length, 12); assert.ok(!r.songs.some((x) => ['a0', 'b0'].includes(x.id))); assert.equal(new Set(r.songs.map((x) => x.id)).size, 12);
-  assert.equal(buildPool(lists, 'random', new Set(), 50, CAT).songs.length, 18);
+  assert.equal(buildPool(lists, 'random', new Set(), 50, CAT).songs.length, 38);
   assert.equal(buildPool(lists, 'random', new Set(), 5, CAT).reset, false);
 });
 

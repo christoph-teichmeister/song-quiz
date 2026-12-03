@@ -46,9 +46,9 @@ function cue() {
 const sync = () => act({ type: 'cfg', ...cfg, list: cfg.list || firstList(), scroll: scrollFrac() }); // the host's picks go to the session so the other phones can mirror them
 let cfgSent = false;
 const buzzNow = (el) => { sfx('buzz'); navigator.vibrate?.(40); el.classList.add('fire'); act({ type: 'buzz' }); };
-const randomCats = () => (pub.catalog || []).filter((c) => c.id !== 'random' && !c.special && c.random !== false).map((c) => c.id); // the categories Random draws from
+const randomCats = () => (pub.catalog || []).filter((c) => c.id !== 'random' && c.random !== false).map((c) => c.id); // the categories Random draws from
 const MODES = ['normal', 'intro', 'speed'];
-const firstList = () => (pub.catalog || []).find((c) => c.id !== 'random')?.id; // Random is the first tile but not the default
+const firstList = () => (pub.catalog || []).find((c) => c.id !== 'random')?.id; // Random is the last tile (its category picker opens right under it) and not the default
 const langPill = () => `<button class=score-pill style="border:0;color:inherit;cursor:pointer" onclick="toggleLang()" aria-label="Language">${getLang() === 'de' ? '<b>DE</b> · EN' : 'DE · <b>EN</b>'}</button>`;
 // handlers for inline onclick
 Object.assign(window, {
@@ -232,8 +232,7 @@ function game() {
         ${custom ? (ro ? `<p class=hint>${t('songsN', { n: c.length })}</p>` : `<div class=stepper><button onclick="stepLen(-1)" aria-label="${t('fewer')}">−</button><input class=input id=len type=number inputmode=numeric min=1 max=50 value="${cfg.length}" oninput="setLen(this.value)"><button onclick="stepLen(1)" aria-label="${t('more')}">+</button></div>`) : ''}</div>
         <div class=label>${t('bz.label')}</div><div class=seg>${['front', 'all'].map((k) => `<button class="${c.buzzers === k ? 'on' : ''}" ${tap(`pickBuzzers('${k}')`)}>${t('bz.' + k)}</button>`).join('')}</div>
         <div class=label>${t('as.label')}</div><div class=seg>${[0, 45, 60, 90].map((n) => `<button class="${c.autoskip === n ? 'on' : ''}" ${tap(`pickSkip(${n})`)}>${n ? n + ' s' : t('as.off')}</button>`).join('')}</div>
-        <div class=step><b>4</b>${t('step2')}${sm('tapOne')}</div><div class=tiles>${cat.map((x) => `<button class="tile${x.id === sel ? ' on' : ''}" ${tap(`pickList('${x.id}')`)}><i>${x.emoji || '🎵'}</i><b>${esc(getLang() === 'de' && x.de ? x.de : x.name)}</b><span>${t('songsN', { n: x.count })}${x.special ? ' · ' + t('special') : ''}</span></button>`).join('')}</div>
-        ${sel === 'random' ? `<div class=label>${t('cats.label')}</div><div class=seg style="flex-wrap:wrap">${randomCats().map((id) => { const x = cat.find((q) => q.id === id), on = !c.cats?.length || c.cats.includes(id); return `<button class="${on ? 'on' : ''}" ${tap(`pickCat('${id}')`)}>${x.emoji || '🎵'} ${esc(getLang() === 'de' && x.de ? x.de : x.name)}</button>`; }).join('')}</div>` : ''}
+        <div class=step><b>4</b>${t('step2')}${sm('tapOne')}</div><div class=tiles>${[...cat.filter((x) => x.id !== 'random'), ...cat.filter((x) => x.id === 'random')].map((x) => `<button class="tile${x.id === sel ? ' on' : ''}" ${tap(`pickList('${x.id}')`)}><i>${x.emoji || '🎵'}</i><b>${esc(getLang() === 'de' && x.de ? x.de : x.name)}</b><span>${t('songsN', { n: x.count })}${x.special ? ' · ' + t('special') : ''}</span></button>${x.id === 'random' && sel === 'random' ? `<div class=label style="grid-column:1/-1;margin:0">${t('cats.label')}</div><div class=multi role=group>${randomCats().map((id) => { const x = cat.find((q) => q.id === id), on = !c.cats?.length || c.cats.includes(id); return `<button class="${on ? 'on' : ''}" role=checkbox aria-checked="${on}" ${tap(`pickCat('${id}')`)}><u>${on ? '✓' : ''}</u>${x.emoji || '🎵'} ${esc(getLang() === 'de' && x.de ? x.de : x.name)}</button>`; }).join('')}</div>` : ''}`).join('')}</div>
         </div>`;
     }
     if (S.host) {
@@ -267,12 +266,12 @@ function game() {
     if (isJudge || (!S.judge && tm && tm !== S.buzz.team)) {
       const g = S.got || {}, openT = !g.title, openA = !g.artist;
       const dis = S.paused || offline || settle > 0 ? 'disabled' : '', b = (label, ti, ar, cls = '') => `<button class="btn ${cls}" ${dis} onclick="act({type:'verify',title:${ti},artist:${ar}})">${label}</button>`;
-      const opts = (S.settings.special ? b(t('judgeRight'), true, true, 'ok') : openT && openA ? b(t('bothRight'), true, true, 'ok') + b(t('onlyTitle'), true, false, 'part') + b(t('onlyArtist'), false, true, 'part') : openT ? b(t('titleRight'), true, false, 'ok') : b(t('artistRight'), false, true, 'ok')) + b(t('allWrong'), false, false, 'bad');
+      const opts = (S.special ? b(t('judgeRight'), true, true, 'ok') : openT && openA ? b(t('bothRight'), true, true, 'ok') + b(t('onlyTitle'), true, false, 'part') + b(t('onlyArtist'), false, true, 'part') : openT ? b(t('titleRight'), true, false, 'ok') : b(t('artistRight'), false, true, 'ok')) + b(t('allWrong'), false, false, 'bad');
       const taken = !openT || !openA ? `<p class=hint>${t('taken', { what: !openT && !openA ? t('wBoth') : !openT ? t('wTitle') : t('wArtist'), team: t('team') + ' ' + (g.title || g.artist) })}</p>` : '';
       body = `${hdrP}<div class=judge-banner>${t('judgeNow', { team: S.buzz.team })}</div>
         <div class=card><div class=answer>${esc(S.answer.title)}${S.answer.artist ? `<small>${esc(S.answer.artist)}</small>` : ''}</div></div>${taken}
         <h2 class=tapnow>${t('tapNow')}</h2><div class=stack>${opts}<button class="btn ghost" ${dis} style="font-size:.85rem" onclick="act({type:'misfire'})">${t('misfire')}</button></div>${pauseBtn}${skipBtn}`;
-    } else if (S.buzz.pid === me.id) body = `${hdrP}<h2 style="text-align:center;margin-top:4vh">${t(S.settings.special ? 'youBuzzedName' : 'youBuzzed')}</h2>${bar}${S.judgeName ? `<p class=hint>${t('isJudging', { name: esc(S.judgeName) })} <span class=dots><i></i><i></i><i></i></span></p>` : ''}${pauseBtn}`;
+    } else if (S.buzz.pid === me.id) body = `${hdrP}<h2 style="text-align:center;margin-top:4vh">${t(S.special ? 'youBuzzedName' : 'youBuzzed')}</h2>${bar}${S.judgeName ? `<p class=hint>${t('isJudging', { name: esc(S.judgeName) })} <span class=dots><i></i><i></i><i></i></span></p>` : ''}${pauseBtn}`;
     else body = `${hdrP}<h2 style="text-align:center;margin-top:6vh"><span class=${S.buzz.team}>${t('team')} ${S.buzz.team}</span> ${t('buzzed')}</h2>${bar}<p class=hint>${S.judgeName ? t('isJudging', { name: esc(S.judgeName) }) : t('sayOut')} · ${t('quiet')} <span class=dots><i></i><i></i><i></i></span></p>${pauseBtn}${skipBtn}`;
     key = 'verify' + vk;
   } else if (ph === 'reveal') {

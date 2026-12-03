@@ -243,4 +243,5 @@ body.idlepage .idle{height:100dvh;min-height:0;padding-bottom:0}
 @keyframes letspop{from{opacity:0;transform:scale(.4) rotate(-6deg)}to{opacity:1;transform:none}}
 .hintslot{font-size:max(2vw,18px);margin:2vh 0 0;min-height:1.5em;opacity:0;transition:opacity .6s ease}.hintslot.on{opacity:1}
 .skipslot{visibility:hidden}.skipslot.on{visibility:visible;animation:fade .6s both}
+.multi{grid-column:1/-1;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:18px;background:var(--card)}.multi button{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 10px;border-radius:12px;background:transparent;color:var(--mute);font-weight:600;text-align:left}.multi button.on{color:inherit}.multi u{text-decoration:none;flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #ffffff44;display:grid;place-items:center;font-size:.9rem;color:#fff}.multi .on u{background:var(--hot);border-color:var(--hot)}
 .seg[style*=wrap]{flex-wrap:wrap}.seg[style*=wrap] button{flex:0 1 auto}
