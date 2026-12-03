@@ -1,6 +1,6 @@
 // Pure game state machine. No I/O: server.js feeds it actions and ticks.
 // Phases: lobby -> howto -> pickfront (first song only) -> countdown -> playing <-> verify -> reveal -> (countdown | end)
-export const T = { countdown: 3000, reveal: 10000, revealLast: 4000, idle: 180000, prompt: 15000, introMs: 5000, speedMs: 5000, answer: 15000, skipWarn: 15000, letsgo: 1500 }; // answer: time to speak after a buzz (a bar on the screens); the judge has no time limit and may talk it over
+export const T = { countdown: 3000, reveal: 10000, revealLast: 8000, idle: 180000, prompt: 15000, introMs: 5000, speedMs: 5000, answer: 15000, skipWarn: 15000, letsgo: 1500 }; // answer: time to speak after a buzz (a bar on the screens); the judge has no time limit and may talk it over
 const IDLE_PHASES = ['lobby', 'howto', 'pickfront', 'end']; // the idle reset never fires while a song is running
 const SKIPS = [0, 30, 45, 60, 90]; export const SPARE = 5; // SPARE: extra songs drawn at the start, they replace songs nobody knew
 const other = (t) => (t === 'A' ? 'B' : 'A');
@@ -95,7 +95,7 @@ export function act(s, pid, a, now) {
     }
     case 'buzz': {
       const all = s.settings.buzzers === 'all';
-      if (s.phase !== 'playing' || !p.team || (!all && s.teams[p.team].front !== pid) || s.locked.includes(p.team)) return 'cannot buzz';
+      if (s.phase !== 'playing' || !p.team || (!all && s.teams[p.team].front !== pid) || s.locked.includes(p.team) || s.dunno[pid]) return 'cannot buzz'; // "I do not know it" locks that player out of the buzzer for the song
       s.touched = true;
       s.buzz = { team: p.team, at: s.playMs + now - s.startedAt, pid, until: now + T.answer }; // at = song time in ms, until = end of speaking time
       s.phase = 'verify'; s.skipAt = 0; s.undo = null;

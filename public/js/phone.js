@@ -17,6 +17,7 @@ let cfg = { list: null, mode: 'normal', length: 10, custom: false, buzzers: 'fro
 let lastKey = '', skipAsk = false, wl = null;
 let user = null, sheet = null, authMsg = '', games = null, delConfirm = false, homeRoom = null, adminPath = null, emailV = '', pwV = '', deferredInstall = null, installHint = '', lastModal = '';
 let pauseSince = 0, offline = false, offTimer = 0;
+const SETTLE = 1200; // ms the judge buttons stay locked after the verify screen appears
 const seenAt = {}; // when each reveal / answer window was first seen, so the countdown bars survive re-renders
 
 const send = (o) => D.push(rr('actions'), { pid, ...o });
@@ -200,7 +201,7 @@ function render() {
 
 function game() {
   const me = S.me, tm = me.team, ph = S.phase, mem = (x) => S.players.filter((p) => p.team === x);
-  const all = S.settings.buzzers === 'all', isJudge = S.judge === me.id, front = tm && (all || S.teams[tm].front === me.id), lk = (S.locked || []).includes(tm);
+  const all = S.settings.buzzers === 'all', isJudge = S.judge === me.id, front = tm && (all || S.teams[tm].front === me.id), lk = (S.locked || []).includes(tm) || !!S.dunnoMe;
   const hdr = `<div class=hdr><span><b>${esc(me.name)}</b> · ${tm ? `<b class=${tm}>${t('team')} ${tm}</b>` : t('noTeam')}</span>${langPill()}<span class=score-pill><span class=A>${S.teams.A.score}</span> : <span class=B>${S.teams.B.score}</span></span></div>`;
   const left = S.total - S.idx - 1;
   const prog = S.total && !['lobby', 'end'].includes(ph) ? `<div class=prog><span>${t('songOf', { n: S.idx + 1, m: S.total })} · ${left ? t('toGo', { n: left }) : t('lastSong')}</span><div><i style="width:${100 * (S.idx + (ph === 'reveal' ? 1 : 0)) / S.total}%"></i></div></div>` : '';
@@ -260,11 +261,12 @@ function game() {
       ? `<div class=center><button class=buzz id=buzz ${lk || S.paused || offline ? 'disabled' : ''} onclick="buzzNow(this)">${offline ? t('offline') : S.paused ? t('pauseBuzz') : lk ? t('locked') : t('buzz')}</button></div>`
       : `<div class=center><h2>${lk ? t('teamLocked') : t('listening')}</h2><p class=hint>${lk ? t('otherTry') : t('frontBuzzes')}</p></div>`) + dunnoBtn + undoBtn + pauseBtn + skipBtn;
   } else if (ph === 'verify') {
-    const vk = S.idx + ':' + S.buzz.at, since = (seenAt['v' + vk] ||= Date.now()), clock = pauseSince || Date.now(), el = Math.min(clock - since, T.answer);
-    const bar = `<div class=cdp><span>${el >= T.answer ? t('talkOver') : t('timeLeft')}</span><div><i style="animation-duration:${T.answer}ms;animation-delay:-${el}ms"></i></div></div>`;
+    const vk = S.idx + ':' + S.buzz.at, since = (seenAt['v' + vk] ||= Date.now()), settle = SETTLE - ((pauseSince || Date.now()) - since); // the judge menu stays dead for a moment: a tap meant for the buzzer must not rule
+    if (settle > 0 && !S.paused) setTimeout(render, settle + 20);
+    const bar = '';
     if (isJudge || (!S.judge && tm && tm !== S.buzz.team)) {
       const g = S.got || {}, openT = !g.title, openA = !g.artist;
-      const dis = S.paused || offline ? 'disabled' : '', b = (label, ti, ar, cls = '') => `<button class="btn ${cls}" ${dis} onclick="act({type:'verify',title:${ti},artist:${ar}})">${label}</button>`;
+      const dis = S.paused || offline || settle > 0 ? 'disabled' : '', b = (label, ti, ar, cls = '') => `<button class="btn ${cls}" ${dis} onclick="act({type:'verify',title:${ti},artist:${ar}})">${label}</button>`;
       const opts = (S.settings.special ? b(t('judgeRight'), true, true, 'ok') : openT && openA ? b(t('bothRight'), true, true, 'ok') + b(t('onlyTitle'), true, false, 'part') + b(t('onlyArtist'), false, true, 'part') : openT ? b(t('titleRight'), true, false, 'ok') : b(t('artistRight'), false, true, 'ok')) + b(t('allWrong'), false, false, 'bad');
       const taken = !openT || !openA ? `<p class=hint>${t('taken', { what: !openT && !openA ? t('wBoth') : !openT ? t('wTitle') : t('wArtist'), team: t('team') + ' ' + (g.title || g.artist) })}</p>` : '';
       body = `${hdrP}<div class=judge-banner>${t('judgeNow', { team: S.buzz.team })}</div>

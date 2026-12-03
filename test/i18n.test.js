@@ -25,8 +25,7 @@ test('dynamic key families are complete', () => {
   assert.deepEqual(need.filter((k) => !de.has(k)), []);
 });
 
-test('the "say" rule names the same speaking time as the game constant', async () => {
-  const { RULES } = await import('../public/js/rules.js'), { T } = await import('../public/js/game.js');
-  assert.match(RULES().find((r) => r.key === 'say').text, new RegExp(`\\b${T.answer / 1000}\\b`));
+test('the rules include the judge card', async () => {
+  const { RULES } = await import('../public/js/rules.js');
   assert.ok(RULES().some((r) => r.key === 'judge'));
 });

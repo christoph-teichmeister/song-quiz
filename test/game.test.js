@@ -626,3 +626,11 @@ test('first song gets a "let us go" before the countdown', () => {
   act(s, h, { type: 'start', list: 'x', songs, length: 1 }, now); act(s, h, { type: 'ack' }, now); act(s, b, { type: 'ack' }, now);
   assert.equal(s.until, T.countdown + T.letsgo); assert.equal(view(s, h, now).lets, true);
 });
+
+test('"I do not know it" locks that player out of the buzzer for the song', () => {
+  const { s, h, now } = setup();
+  act(s, h, { type: 'dunno' }, now + 500);
+  assert.equal(act(s, h, { type: 'buzz' }, now + 800), 'cannot buzz');
+  act(s, h, { type: 'dunno' }, now + 900); // tap again takes it back
+  assert.equal(act(s, h, { type: 'buzz' }, now + 1000), null);
+});
