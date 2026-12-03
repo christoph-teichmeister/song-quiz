@@ -6,7 +6,7 @@ const SKIPS = [0, 30, 45, 60, 90]; export const SPARE = 5; // SPARE: extra songs
 const other = (t) => (t === 'A' ? 'B' : 'A');
 // nobody may pile onto a team while the other one is still empty: that is how a 2 vs 0 comes about (the first player of the other team has to go first)
 export const canJoin = (players, pid, x) => { const n = (t) => players.filter((q) => q.id !== pid && q.team === t).length; return n(x) === 0 || n(x === 'A' ? 'B' : 'A') > 0; };
-export const inRandom = (c) => !c.special && c.random !== false; // c: a songs/index.json entry; special lists (guess the show/film name only) and ambient stay out of Random
+export const inRandom = (c) => c.random !== false; // c: a songs/index.json entry; only ambient stays out of Random (special lists are in: each song carries its own special flag)
 export const clampLen = (v) => Math.max(1, Math.min(50, Math.floor(+v) || 10)); // 1 to 50 songs
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -174,7 +174,7 @@ function resume(s, now) { s.skipAt = 0; s.playMs = s.buzz.at; s.buzz = null; s.p
 function judged(s, now, title, artist, by) {
   const b = s.buzz, old = s.stats[b.pid];
   s.undo = { by, idx: s.idx, buzz: { ...b }, score: { A: s.teams.A.score, B: s.teams.B.score }, got: { ...s.got }, locked: [...s.locked], lastResult: s.lastResult, tl: s.timeline.length, playMs: s.playMs, startedAt: s.startedAt, judge: s.judge, st: old && { ...old, times: [...old.times] } };
-  const g = s.got, sp = s.settings.special; // special list: only the name is asked, one point, title and artist are won together
+  const g = s.got, sp = !!s.songs[s.idx]?.special; // special song: only the name is asked, one point, title and artist are won together
   const nt = title && !g.title, na = (sp ? title : artist) && !g.artist, pts = sp ? +nt : (nt ? 1 : 0) + (na ? 1 : 0);
   const fast = s.settings.mode === 'speed' && b.at < T.speedMs;
   const gain = pts + (fast ? pts : 0);
@@ -272,7 +272,7 @@ export function view(s, pid, now) {
     judge: s.judge, judgeName: s.judge ? s.players[s.judge]?.name : null,
     teams: s.teams, settings: s.settings, idx: s.idx, total: s.songs.length, locked: s.locked, buzz: s.buzz,
     lastResult: s.lastResult, judged: Object.values(s.stats).reduce((a, p) => a + p.buzzes, 0), // judged: answers so far (the TV plays a sound for each)
-    got: s.got, voided: !!s.voided, lets: !!s.lets, dunno: Object.keys(s.dunno || {}).length, dunnoMe: !!s.dunno?.[pid], skipAt: s.skipAt || 0, canUndo: undoable(s, pid), until: s.until, promptUntil: s.promptUntil, paused: !!s.paused,
+    special: !!song?.special, got: s.got, voided: !!s.voided, lets: !!s.lets, dunno: Object.keys(s.dunno || {}).length, dunnoMe: !!s.dunno?.[pid], skipAt: s.skipAt || 0, canUndo: undoable(s, pid), until: s.until, promptUntil: s.promptUntil, paused: !!s.paused,
     videoId: pid === 'tv' ? song?.id : undefined, start: pid === 'tv' ? song?.start : undefined,
     answer: showAnswer && song ? { title: song.title, artist: song.artist, cat: song.cat } : undefined,
   };
