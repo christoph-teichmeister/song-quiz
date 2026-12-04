@@ -563,6 +563,22 @@ test('admin: killing a room clears its card even when the TV is offline', async 
   await world.close();
 });
 
+test('admin: kill mid-game resets TV and phones, and a new game can start right away', async () => {
+  const world = await newWorld(browser, srv.url);
+  await world.ctx.addInitScript(() => { localStorage.fakeAdmin = '1'; }); // the admin plays too
+  const { tv, ph } = await startGame(world);
+  const ad = await world.open('/a-f70125a18f9a77e558c8');
+  await btn(ad, /^Rooms/).click();
+  await waitText(ad, /Game \d{4}/);
+  await btn(ad, 'Kill session').click(); await btn(ad, 'Yes, kill it').click();
+  await waitText(ad, /No game running/);
+  await waitText(ph.Anna, /Neues Spiel starten/);
+  await until(() => world.store.get('rooms/' + [...Object.keys(world.store.get('rooms'))][0] + '/public')?.catalog?.length > 0, 'catalog republished');
+  await btn(ph.Anna, 'Neues Spiel starten').click();
+  await waitText(tv, /Tritt mit dem Code/);
+  await world.close();
+});
+
 test('admin page: hidden path, signed-out visitors see only the sign-in, /admin is gone', async () => {
   const world = await newWorld(browser, srv.url);
   const ad = await world.open('/a-f70125a18f9a77e558c8');

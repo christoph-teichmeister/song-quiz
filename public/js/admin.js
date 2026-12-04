@@ -87,7 +87,7 @@ window.cancel = () => { confirming = null; lastHtml = ''; render(); };
 window.forget = (room) => D.remove(r(`roomIndex/${room}`));
 window.kill = async (room) => { // the TV of that room reacts to the epoch
   confirming = null;
-  try { await D.set(r(`rooms/${room}/admin/epoch`), Date.now()); await Promise.all(['public', 'views', 'actions'].map((k) => D.remove(r(`rooms/${room}/${k}`)))); /* an offline TV cannot clear its own card, so the admin does it; an online TV republishes at once */ toast(`Room ${room}: session killed, the TV and all phones are reset.`); } // the rules only accept this from the admin's user id
+  try { await D.set(r(`rooms/${room}/admin/epoch`), Date.now()); await Promise.all(['public', 'views', 'actions'].map((k) => D.remove(r(`rooms/${room}/${k}`)))); /* a live TV writes its card back when it sees it gone, so the order of these writes no longer matters */ /* an offline TV cannot clear its own card, so the admin does it; an online TV republishes at once */ toast(`Room ${room}: session killed, the TV and all phones are reset.`); } // the rules only accept this from the admin's user id
   catch (e) { toast('Refused: this account is not the admin.'); }
 };
 const roomCard = ([room, o]) => {
@@ -98,7 +98,7 @@ const roomCard = ([room, o]) => {
       : '<p class=hint style="margin:8px 0;text-align:left">No game running.</p>'}
     <div class=row style="margin-top:12px">${confirming === room
       ? `<span class=err>Kill the session for everyone?</span><button class="sb danger" onclick="kill('${room}')">Yes, kill it</button><button class="sb" onclick="cancel()">Cancel</button>`
-      : `<button class="sb danger" onclick="ask('${room}')" ${run ? '' : 'disabled'}>Kill session</button>${alive ? '' : `<button class="sb" onclick="forget('${room}')">Remove from list</button>`}`}</div></div>`;
+      : `<button class="sb danger" onclick="ask('${room}')" ${run || alive ? '' : 'disabled'}>Kill session</button>${alive ? '' : `<button class="sb" onclick="forget('${room}')">Remove from list</button>`}`}</div></div>`;
 };
 const inp = (v, on, cls = '', ph = '') => `<input class="fi ${cls}" value="${esc(v ?? '')}" placeholder="${ph}" onchange="${on}">`;
 function listsView(M) {
