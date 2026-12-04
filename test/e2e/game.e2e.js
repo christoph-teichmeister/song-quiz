@@ -86,13 +86,10 @@ test('a full game: roles, secrecy, wrong answer, partial points, end screen', as
   await buzzAndJudge(ph, r.fronts, r.judge, 'A', 'both');
   await waitText(tv, /Team A: \+2/);
 
-  // song 3: A gets only the title; B then sees what is taken and can only win the artist
+  // song 3: A gets only the title: one point and the song is over (no second buzz)
   r = await playing(ph);
   await buzzAndJudge(ph, r.fronts, r.judge, 'A', 'title');
-  await ph[r.fronts.B].locator('.buzz').click();
-  await until(() => has(ph[r.judge], /Schon vergeben: Titel/), 'taken hint');
-  assert.equal(await btn(ph[r.judge], 'Nur Titel richtig').count(), 0);
-  await btn(ph[r.judge], RIGHT.artist).click();
+  await waitText(tv, /Team A: \+1/);
 
   await waitText(tv, /gewinnt|Unentschieden/, 12000);
   const end = await text(tv);
