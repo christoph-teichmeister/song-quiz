@@ -140,16 +140,12 @@ test('speed mode: double points count from the song start, not from the resume a
   assert.equal(s.teams.B.score, 2);                                               // not 4
 });
 
-test('title and artist score once: the other team can only win what is still open', () => {
-  let { s, fa, fb, now } = four();
+test('only title (or only artist) right: the team gets one point and the song is over', () => {
+  const { s, fa, now } = four();
   act(s, fa, { type: 'buzz' }, now);
-  act(s, s.judge, { type: 'verify', title: true, artist: false }, now);           // A: title
-  assert.deepEqual(view(s, fa, now).got, { title: 'A', artist: null });
-  act(s, fb, { type: 'buzz' }, now);
-  act(s, s.judge, { type: 'verify', title: true, artist: true }, now);            // judge ticks both, title is already gone
+  act(s, s.judge, { type: 'verify', title: true, artist: false }, now);
   assert.equal(s.teams.A.score, 1);
-  assert.equal(s.teams.B.score, 1);
-  assert.equal(s.phase, 'reveal');                                                // both parts are won
+  assert.equal(s.phase, 'reveal');
 });
 
 test('the judge has no time limit: a ruling long after the speaking time still counts', () => {
@@ -384,7 +380,7 @@ test('undo after a point: score back, same buzz in verify with a fresh answer wi
   const { s, now } = judgeRoom(), j = s.judge;
   buzzFront(s, 'A', now);
   act(s, j, { type: 'verify', title: true, artist: false }, now + 1000);
-  assert.equal(s.teams.A.score, 1); assert.equal(s.phase, 'playing');
+  assert.equal(s.teams.A.score, 1); assert.equal(s.phase, 'reveal');
   assert.equal(view(s, j, now).canUndo, true); assert.equal(view(s, s.hostId, now).canUndo, s.hostId === j);
   assert.equal(act(s, s.teams.A.front, { type: 'undo' }, now + 2000), 'not now');
   assert.equal(act(s, j, { type: 'undo' }, now + 5000), null);

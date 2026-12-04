@@ -184,7 +184,7 @@ function judged(s, now, title, artist, by) {
   s.lastResult = { team: b.team, title: !!nt, artist: !!na, pts: gain };
   const st = (s.stats[b.pid] ||= { buzzes: 0, right: 0, wrong: 0, pts: 0, times: [] }); // who buzzed, how fast, right or wrong
   st.buzzes++; st.times.push(b.at); st.pts += gain; if (pts) st.right++; else st.wrong++;
-  if (g.title && g.artist) return reveal(s, now);
+  if (pts || (g.title && g.artist)) return reveal(s, now); // any point (even only title or only artist) ends the song
   for (const t of s.judge ? [b.team] : ['A', 'B']) if (!s.locked.includes(t)) s.locked.push(t);
   if (s.locked.length === 2) return reveal(s, now);
   return resume(s, now);
