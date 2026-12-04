@@ -101,12 +101,14 @@ async function boot() {
   let epoch0; // admin kill: /admin/epoch changes only through the admin page (rules check the key)
   D.onValue(rr('admin/epoch'), (sn) => {
     const v = sn.val() ?? 0;
-    if (epoch0 === undefined) { epoch0 = v; return; }
-    if (v === epoch0) return;
-    epoch0 = v; session = null; localStorage.sqState = ''; errs = {};
+    const first = epoch0 === undefined, seen = localStorage['sqEpoch-' + ROOM];
+    if (first && (seen === undefined || String(v) === seen)) { epoch0 = v; localStorage['sqEpoch-' + ROOM] = v; return; } // no kill happened while this TV was away
+    if (!first && v === epoch0) return;
+    epoch0 = v; localStorage['sqEpoch-' + ROOM] = v; session = null; localStorage.sqState = ''; errs = {}; // a kill while the TV was offline lands here on its first look
     D.remove(rr('views')); D.remove(rr('actions')); for (const k of Object.keys(last)) if (k.startsWith('views/')) delete last[k];
     publish();
   });
+  D.onValue(rr('public'), (sn) => { if (booted && sn.val() == null) { delete last.public; publish(); } }); // someone wiped the card: write it back, phones need the catalog
   if (!session) await D.remove(rr('views')); // stale views of earlier games
   // the first screen is already up, so phones may act before the song lists are in: their actions wait for the lists
   D.onChildAdded(rr('actions'), (snap) => { const m = snap.val(); D.remove(snap.ref); if (!stale.has(snap.key)) loading.then(() => handle(m)); });
