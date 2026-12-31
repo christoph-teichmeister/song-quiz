@@ -1,0 +1,26 @@
+/* Quiz mode additions on top of style.css */
+.qz .qtext{font:800 max(3.6vw,26px)/1.2 var(--display);margin:3vh auto;max-width:30em;text-wrap:balance}
+.app.qz .qtext{font-size:1.5rem;margin:0}
+.qz .opts{display:grid;grid-template-columns:1fr 1fr;gap:1.4vw;margin:2vh 0;text-align:left}
+.app.qz .opts{grid-template-columns:1fr;gap:10px;margin:0}
+.qz .opt{background:var(--card);border:3px solid var(--line);border-radius:16px;padding:12px 16px;font:800 max(2vw,17px) var(--display);text-align:left}
+.app.qz .opt{font-size:1.1rem;min-height:56px}
+.qz .opt small{display:block;font:600 max(1.3vw,14px) var(--body);color:var(--mute)}
+.qz .opt.right{border-color:var(--ok);background:#5ee6a026}
+.qz .opt.wrong{border-color:var(--bad);background:#ff6b6b22}
+.qz .opt.cut{opacity:.2}
+.qz .opt.mine{border-color:var(--hot)}.qz .opt.mine.right{border-color:var(--ok)}.qz .opt.mine.wrong{border-color:var(--bad)}
+.qz .value{font:800 max(2.6vw,22px) var(--display);color:var(--hot2)}
+.qz .names{display:flex;flex-wrap:wrap;gap:.8vw;justify-content:center;margin:2vh 0}
+.qz .names .chip{background:var(--card);font-size:max(1.6vw,15px);padding:6px 14px}
+.qz .names .chip.in{background:var(--ok);color:#06210f}
+.qz .board{margin:2vh auto;max-width:640px;width:100%;border-collapse:collapse;font-size:max(1.8vw,17px)}
+.app.qz .board{font-size:1.05rem;margin:0}
+.qz .board td{padding:.3em .6em;border-top:1px solid var(--line);text-align:left}.qz .board td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.qz .tvbtn{width:auto;display:inline-flex;margin:1vh .5vw;padding:0 32px}
+.qz .typed{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin:1vh 0}
+.qz .typed button{min-height:44px;width:auto}
+.app.qz .typed{justify-content:space-between}
+.qz .code{font:800 max(5vw,40px) var(--display);letter-spacing:.15em}
+.qz .seg{max-width:420px;margin:2vh auto}.app.qz .seg{max-width:none;margin:0;width:100%}
+.qz .cd{max-width:40em}
