@@ -585,3 +585,28 @@ test('admin page: hidden path, signed-out visitors see only the sign-in, /admin 
   const old = await world.ctx.request.get(srv.url + '/admin'); assert.equal(old.status(), 404);
   await world.close();
 });
+
+test('flag a song: one tap on the TV, the host phone shows it, admin lists, edits and clears it', async () => {
+  const world = await newWorld(browser, srv.url);
+  await world.ctx.addInitScript(() => { localStorage.fakeAdmin = '1'; });
+  const { tv, ph } = await startGame(world);
+  await ready(ph);
+  await playing(ph);
+  await btn(ph.Anna, /Song zu checken/).waitFor();
+  assert.equal(await btn(ph.Ben, /Song zu checken/).count(), 0, 'host only');
+  await tv.click('#flagb');
+  const flags = await until(() => world.store.get('flags'), 'flag stored');
+  const [id, f] = Object.entries(flags)[0];
+  assert.ok(f.title && f.list && f.ts);
+  await btn(ph.Anna, /Zum Checken markiert/).waitFor();
+  const ad = await world.open('/a-f70125a18f9a77e558c8');
+  await btn(ad, /Flagged/).click();
+  await btn(ad, 'Edit start or video').click();
+  await ad.locator('#e-start').waitFor();
+  assert.equal(await ad.inputValue('#e-id'), id);
+  await btn(ad, /Flagged/).click();
+  await btn(ad, 'Clear flag').click();
+  await until(() => !world.store.get('flags'), 'flag cleared');
+  assert.deepEqual(world.errors, []);
+  await world.close();
+});

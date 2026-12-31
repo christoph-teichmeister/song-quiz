@@ -630,3 +630,15 @@ test('"I do not know it" locks that player out of the buzzer for the song', () =
   act(s, h, { type: 'dunno' }, now + 900); // tap again takes it back
   assert.equal(act(s, h, { type: 'buzz' }, now + 1000), null);
 });
+
+test('flag: host only, during the song and at the reveal, also while paused', () => {
+  const s = createSession('h', 0, 'h');
+  s.songs = [{ id: 'abcdefghijk', title: 't' }];
+  join(s, 'g', 0, 'g');
+  assert.equal(act(s, 'h', { type: 'flag' }, 0), 'not now');
+  s.phase = 'playing';
+  assert.equal(act(s, 'g', { type: 'flag' }, 0), 'host only');
+  s.paused = { at: 0 };
+  assert.equal(act(s, 'h', { type: 'flag' }, 0), null);
+  assert.equal(view(s, 'h').flagged, true);
+});

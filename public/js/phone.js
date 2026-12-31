@@ -294,7 +294,8 @@ function game() {
   } else body = hdr;
   const tvWarn = pub.tvHidden && S.host && ph !== 'end' ? `<div class=judge-banner style="border-color:var(--bad);background:#ff6b6b1a">${t('tvHidden')}</div>` : '';
   const pauseWarn = S.paused ? `<div class=judge-banner style="text-align:center;font-weight:600">${S.host ? t('pauseHost') : t('pauseBanner', { name: esc(S.hostName) })}</div>` : '';
-  return { key, body: tvWarn + pauseWarn + body, sticky };
+  const flagBtn = S.host && ['playing', 'verify', 'reveal'].includes(ph) ? `<div class=stack style="margin-top:1rem"><button class="btn ghost" ${S.flagged ? 'disabled' : ''} onclick="act({type:'flag'})">${S.flagged ? t('flagged') : t('flag')}</button></div>` : '';
+  return { key, body: tvWarn + pauseWarn + body + flagBtn, sticky };
 }
 render();
 if ('serviceWorker' in navigator && !sim) navigator.serviceWorker.register('/sw.js').catch(() => {});
