@@ -25,7 +25,7 @@ for ch in 'Teichmeisters Quiz': gs[cmap[ord(ch)]].draw(bp)
 top, bottom = asc - bp.bounds[3] * 100 / upm, asc - bp.bounds[1] * 100 / upm   # svg y of the highest / lowest point
 PAD = 6
 y0, H = top - PAD, bottom - top + 2 * PAD
-ICON = '<rect width="64" height="64" rx="16" fill="#14111c"/><circle cx="32" cy="32" r="22" fill="#ff4f8b"/><path d="M27 20v19.5a5 5 0 1 0 3 4.6V26l10 2.5v8.8a5 5 0 1 0 3 4.6V22.2z" fill="#fff"/>'
+ICON = '<rect width="64" height="64" rx="16" fill="#14111c"/><circle cx="32" cy="32" r="22" fill="#ff4f8b"/><g transform="translate(32 32) scale(.72) translate(-32 -33)"><path d="M22 24a10 10 0 1 1 15 8.7c-3.5 2-5 3.8-5 8.3" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="51" r="4.4" fill="#fff"/></g>'
 def svg(vb, body): return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}">{body}</svg>\n'
 def word(fill): return svg(f'0 {y0:.1f} {w:.0f} {H:.1f}', f'<path d="{d}" fill="{fill}"/>')
 def lockup(fill):  # icon 100 high, centred on the text block, then the wordmark
