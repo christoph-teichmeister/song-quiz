@@ -8,7 +8,9 @@ Song guessing game for the Christmas party. Web app, phones join via QR code, ho
 
 ```
 public/            everything Firebase Hosting serves
-  index.html       TV page = game server       play.html  phone page   (scripts: js/tv.js, js/phone.js, js/admin.js)
+  index.html       start page (Songraten, Wissensquiz, Party Games)
+  quiz/ party/     the other two games, host page + play.html
+  songraten.html   TV page = game server       play.html  phone page   (scripts: js/tv.js, js/phone.js, js/admin.js)
   a-<random>.html (admin, secret path) sim.html brandbook.html           style.css  sw.js  manifest, icons, og.png
   js/              game.js (pure state machine), i18n.js (all texts), rules.js, pictos.js, disc.js,
                    sfx.js (sounds), qr.js, db.js / auth.js / firebase-config.js (Firebase)

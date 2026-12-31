@@ -19,9 +19,9 @@ def text_path(txt, size=100, x0=0, y0=0):
     return ' '.join(d), x
 # the glyph outlines decide the height (g and the tail of Q go below the baseline)
 asc = font['hhea'].ascent * 100 / upm
-d, w = text_path('Song Quiz', 100, 0, asc)
+d, w = text_path('Teichmeisters Quiz', 100, 0, asc)
 bp = BoundsPen(gs)
-for ch in 'Song Quiz': gs[cmap[ord(ch)]].draw(bp)
+for ch in 'Teichmeisters Quiz': gs[cmap[ord(ch)]].draw(bp)
 top, bottom = asc - bp.bounds[3] * 100 / upm, asc - bp.bounds[1] * 100 / upm   # svg y of the highest / lowest point
 PAD = 6
 y0, H = top - PAD, bottom - top + 2 * PAD

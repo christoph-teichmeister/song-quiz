@@ -243,8 +243,8 @@ function render() {
   $('cover').style.display = cover ? 'flex' : 'none';
   if (!S) { // idle: stays up, nothing to do until someone scans
     const key = 'idle'; if ($('main').dataset.k === key) return; $('main').dataset.k = key; lastHtml = '';
-    $('main').innerHTML = `<div class=idle><div class=notes>${'♪♫♬♩♪♫'.split('').map((n, i) => `<em style="left:${5 + i * 17}%;animation-delay:${i * 1.1}s">${n}</em>`).join('')}</div>
-  <div class=hero><div class=rings><i></i><i></i><i></i>${disc()}</div><h1 class=ink data-t="Song Quiz">Song Quiz</h1>
+    $('main').innerHTML = `<a class=home href="/?hub">‹ ${t('allGames')}</a><div class=idle><div class=notes>${'♪♫♬♩♪♫'.split('').map((n, i) => `<em style="left:${5 + i * 17}%;animation-delay:${i * 1.1}s">${n}</em>`).join('')}</div>
+  <div class=hero><div class=rings><i></i><i></i><i></i>${disc()}</div><h1 class=ink data-t="Songraten">Songraten</h1>
   <ol class=steps><li><b>1</b><span>${t('tv.step1')}</span></li><li><b>2</b><span>${t('tv.step2')}</span></li><li><b>3</b><span>${t('tv.step3')}</span></li></ol><div class=tip id=tip></div></div>
   <div class=scan><div class=qrcard>${q(base + '/play' + (rq ? '?' + rq : ''))}</div><p>${t('tv.scan')}</p></div>
   <a class=repo href="${REPO}" target=_blank><div class=qrsvg>${qrSvg(REPO)}</div><span>GitHub</span></a></div>`;

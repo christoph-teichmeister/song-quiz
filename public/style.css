@@ -1,4 +1,4 @@
-/* Song Quiz: one dark look for the TV and the phones. Display font for titles, numbers and the buzzer, plain body font for the rest. */
+/* Teichmeisters Quiz: one dark look for the TV and the phones. Display font for titles, numbers and the buzzer, plain body font for the rest. */
 :root{--bg:#14111c;--bg2:#1d1828;--card:#241f31;--line:#3a3348;--fg:#f4f1fa;--mute:#a79fb8;--hot:#ff4f8b;--hot2:#ff8fb3;--a:#52d1ff;--b:#ffb347;--ok:#5ee6a0;--bad:#ff6b6b;
  --display:"Bricolage Grotesque",system-ui,sans-serif;--body:Figtree,system-ui,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
@@ -181,7 +181,7 @@ html:not(.gated) .idle .hero{animation:rise .8s .25s both}html:not(.gated) .idle
 body{background:radial-gradient(ellipse 60% 55% at 30% 40%,#2d1b4e99,transparent 75%),radial-gradient(ellipse 55% 45% at 14% 10%,#3b2270b3,transparent 70%),radial-gradient(ellipse 50% 55% at 90% 80%,#6a2a62a6,transparent 72%),var(--bg);background-attachment:fixed}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.2;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .9 0 0 0 .9 -.4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .ink{position:relative;isolation:isolate}
-.ink::before,.ink::after{content:attr(data-t);position:absolute;left:0;right:0;top:0;z-index:-1;white-space:nowrap;pointer-events:none}
+.ink::before,.ink::after{content:attr(data-t);position:absolute;left:0;right:0;top:0;z-index:-1;pointer-events:none}
 .ink::before{color:var(--hot);transform:translate(4px,3px);opacity:.85}.ink::after{color:var(--a);transform:translate(-3px,-2px);opacity:.45}
 .disc{display:block;width:100%;height:auto}
 .rings .disc{animation:bob 4s infinite ease-in-out}
@@ -245,3 +245,15 @@ body.idlepage .idle{height:100dvh;min-height:0;padding-bottom:0}
 .skipslot{visibility:hidden}.skipslot.on{visibility:visible;animation:fade .6s both}
 .multi{grid-column:1/-1;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:18px;background:var(--card)}.multi button{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 10px;border-radius:12px;background:transparent;color:var(--mute);font-weight:600;text-align:left}.multi button.on{color:inherit}.multi u{text-decoration:none;flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #ffffff44;display:grid;place-items:center;font-size:.9rem;color:#fff}.multi .on u{background:var(--hot);border-color:var(--hot)}
 .seg[style*=wrap]{flex-wrap:wrap}.seg[style*=wrap] button{flex:0 1 auto}
+
+/* start page: pick a direction; .home leads back to it from the games */
+.hub{max-width:960px;margin:auto;min-height:100dvh;padding:24px 16px;display:flex;flex-direction:column;justify-content:center;gap:16px;text-align:center}
+.hub h1{font-size:clamp(2.2rem,8vw,5rem);line-height:1;margin:0}.hub p{color:var(--mute);margin:0 0 8px}
+.hub nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.hub a{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:130px;padding:20px;border-radius:20px;background:var(--card);border:3px solid var(--line);color:inherit;text-decoration:none}
+.hub a:hover,.hub a:focus-visible{border-color:var(--hot)}
+.hub a b{font:800 1.6rem var(--display)}.hub a span{color:var(--mute)}
+.home{position:fixed;top:14px;left:14px;z-index:60;color:var(--mute);text-decoration:none;font:600 .85rem/1 var(--body);background:#14111ccc;border:1px solid #ffffff22;border-radius:99px;padding:8px 12px}
+.app .home{position:static;align-self:flex-start}
+body.idlepage .home{left:auto;right:100px} /* next to the language switch, clear of the disc */
+@media(max-width:700px){.qz .home{position:static;display:inline-block}}
