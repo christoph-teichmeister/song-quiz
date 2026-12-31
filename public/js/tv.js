@@ -128,11 +128,17 @@ function handle(m) {
     if (a.type === 'start') { Object.assign(a, session.cfg, { list: session.cfg?.list || a.list }); const r = buildPool(lists, a.list, played, a.length, catalog, SPARE, a.cats); a.songs = r.songs; if (r.reset) played.clear(); } // never trust the phone's song list; no song twice, until too few are left
     const err = act(session, m.pid, a, now());
     if (a.type === 'start' && !err) { session.songs.forEach((x) => played.add(x.id)); try { localStorage[PLAYED] = JSON.stringify([...played]); } catch {} } // "Again" keeps the memory
+    if (a.type === 'flag' && !err) saveFlag(session.songs[session.idx]);
     if (err) { errs[m.pid] = err; setTimeout(() => { delete errs[m.pid]; publish(); }, 2500); }
   }
   publish();
 }
 
+// The rules only let a flag be created, so flagging a song twice is refused and keeps the first entry.
+function saveFlag(x) {
+  D.set(D.ref(db, `flags/${x.id}`), { title: String(x.title || ''), artist: String(x.artist || ''), list: String(x.cat || session.settings.list), ts: Date.now() }).catch(() => {});
+}
+window.flagSong = () => { if (session) handle({ pid: session.hostId, act: { type: 'flag' } }); };
 // Songs played in this room so far (the TV browser remembers them)
 const PLAYED = 'sqPlayed-' + ROOM;
 function loadPlayed() { try { return new Set(JSON.parse(localStorage[PLAYED] || '[]')); } catch { return new Set(); } }
@@ -241,6 +247,7 @@ function render() {
   if (inGame) { const left = S.total - S.idx - 1; $('progt').textContent = `${t('songOf', { n: S.idx + 1, m: S.total })} · ${left ? t('toGo', { n: left }) : t('lastSong')}`; $('progf').style.width = (100 * (S.idx + (S.phase === 'reveal' ? 1 : 0)) / S.total) + '%'; }
   const cover = S && ['playing', 'verify'].includes(S.phase); // not during the countdown: its number and the judge note live in #main
   $('cover').style.display = cover ? 'flex' : 'none';
+  const fb = $('flagb'); fb.hidden = !(S && ['playing', 'verify', 'reveal'].includes(S.phase)); fb.disabled = !!S?.flagged; fb.textContent = S?.flagged ? t('flagged') : t('flag');
   if (!S) { // idle: stays up, nothing to do until someone scans
     const key = 'idle'; if ($('main').dataset.k === key) return; $('main').dataset.k = key; lastHtml = '';
     $('main').innerHTML = `<a class=home href="/?hub">‹ ${t('allGames')}</a><div class=idle><div class=notes>${'♪♫♬♩♪♫'.split('').map((n, i) => `<em style="left:${5 + i * 17}%;animation-delay:${i * 1.1}s">${n}</em>`).join('')}</div>

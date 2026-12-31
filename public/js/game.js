@@ -45,7 +45,7 @@ export function act(s, pid, a, now) {
   const p = s.players[pid];
   if (!p) return 'unknown player';
   touch(s, now);
-  if (s.paused && a.type !== 'resume') return 'paused';
+  if (s.paused && a.type !== 'resume' && a.type !== 'flag') return 'paused';
   switch (a.type) {
     case 'team':
       if (s.phase !== 'lobby' || !['A', 'B'].includes(a.team)) return 'bad';
@@ -139,6 +139,11 @@ export function act(s, pid, a, now) {
       s.paused = null;
       return null;
     }
+    case 'flag': // "check this song later" (long intro, wrong video): the TV stores it for the admin page
+      if (pid !== s.hostId) return 'host only';
+      if (!['playing', 'verify', 'reveal'].includes(s.phase)) return 'not now';
+      s.flagged = s.songs[s.idx].id;
+      return null;
     case 'again':
       if (pid !== s.hostId || s.phase !== 'end') return 'host only';
       s.phase = 'lobby';
@@ -272,7 +277,7 @@ export function view(s, pid, now) {
     judge: s.judge, judgeName: s.judge ? s.players[s.judge]?.name : null,
     teams: s.teams, settings: s.settings, idx: s.idx, total: s.songs.length, locked: s.locked, buzz: s.buzz,
     lastResult: s.lastResult, judged: Object.values(s.stats).reduce((a, p) => a + p.buzzes, 0), // judged: answers so far (the TV plays a sound for each)
-    special: !!song?.special, got: s.got, voided: !!s.voided, lets: !!s.lets, dunno: Object.keys(s.dunno || {}).length, dunnoMe: !!s.dunno?.[pid], skipAt: s.skipAt || 0, canUndo: undoable(s, pid), until: s.until, promptUntil: s.promptUntil, paused: !!s.paused,
+    special: !!song?.special, flagged: !!song && s.flagged === song.id, got: s.got, voided: !!s.voided, lets: !!s.lets, dunno: Object.keys(s.dunno || {}).length, dunnoMe: !!s.dunno?.[pid], skipAt: s.skipAt || 0, canUndo: undoable(s, pid), until: s.until, promptUntil: s.promptUntil, paused: !!s.paused,
     videoId: pid === 'tv' ? song?.id : undefined, start: pid === 'tv' ? song?.start : undefined,
     answer: showAnswer && song ? { title: song.title, artist: song.artist, cat: song.cat } : undefined,
   };

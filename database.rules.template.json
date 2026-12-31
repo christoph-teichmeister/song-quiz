@@ -46,6 +46,18 @@
       ".read": true,
       ".write": "auth != null && auth.uid === '__ADMIN_UID__'"
     },
+    "flags": {
+      ".read": "auth != null && auth.uid === '__ADMIN_UID__'",
+      "$vid": {
+        ".write": "(auth != null && auth.uid === '__ADMIN_UID__') || (!data.exists() && newData.exists())",
+        ".validate": "$vid.matches(/^[a-zA-Z0-9_-]{11}$/) && newData.hasChildren(['title', 'list', 'ts'])",
+        "title": { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "artist": { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "list": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "ts": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
     "songsIndex": {
       ".read": true,
       ".write": "auth != null && auth.uid === '__ADMIN_UID__'"
