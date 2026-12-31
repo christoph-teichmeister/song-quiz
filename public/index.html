@@ -1,16 +1,22 @@
-<!doctype html><script>document.documentElement.className='gated'</script><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Song Quiz TV</title><meta name=description content="Song Quiz: zwei Teams, ein Buzzer, ein Handy pro Person. Erkennst du den Song?"><meta property=og:type content=website><meta property=og:title content="Song Quiz"><meta property=og:description content="Zwei Teams, ein Buzzer, ein Handy pro Person. Erkennst du den Song?"><meta property=og:image content="https://songs.teichmeister.lu/og.png"><meta property=og:image:width content=1200><meta property=og:image:height content=630><meta name=twitter:card content=summary_large_image><link rel=icon type="image/svg+xml" href=/favicon.svg>
+<!doctype html><meta charset=utf-8><script>
+// Old links to the song game pointed here: a shared TV link (?room=), ?new, or a TV that reloads in the middle of a game.
+(() => {
+  const q = new URLSearchParams(location.search);
+  let running = false;
+  try { const s = JSON.parse(localStorage.sqState || 'null'); running = !!s && Date.now() - s.lastActivity < 6 * 3600e3; } catch {}
+  if (q.has('room') || q.has('new') || q.has('fast') || (running && !q.has('hub'))) location.replace('/songraten' + location.search);
+})();
+</script>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Teichmeisters Quiz</title><meta name=description content="Songraten, Wissensquiz und Partyspiele: ein Bildschirm, ein Handy pro Person."><meta property=og:type content=website><meta property=og:title content="Teichmeisters Quiz"><meta property=og:description content="Songraten, Wissensquiz und Partyspiele: ein Bildschirm, ein Handy pro Person."><meta property=og:image content="https://songs.teichmeister.lu/og.png"><meta property=og:image:width content=1200><meta property=og:image:height content=630><meta name=twitter:card content=summary_large_image><link rel=icon type="image/svg+xml" href=/favicon.svg><meta name=theme-color content="#14111c">
 <link rel=preconnect href=https://fonts.googleapis.com><link rel=preconnect href=https://fonts.gstatic.com crossorigin>
 <link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@400;600&display=swap">
-<link rel=stylesheet href=style.css>
-<div id=yt></div><div id=cover style="display:none"><div class=bars><i></i><i style="animation-delay:.2s"></i><i style="animation-delay:.4s"></i><i style="animation-delay:.1s"></i><i style="animation-delay:.3s"></i></div><h1 id=cover-t></h1><div id=cover-s></div></div>
-<div class=tv id=main></div>
-<canvas id=confetti></canvas>
-<div id=prog><div id=progt></div><div id=progb><i id=progf></i></div></div>
-<div id=np><button id=npb onclick='toggleMusic()'></button><span id=npt></span></div>
-<div id=snd><div class=gate><div class=gate-note>🎵</div><h1 class=ink data-t="Song Quiz">Song Quiz</h1><button class=gate-btn id=gate-b onclick="window.unlock&&unlock()">▶ Zum Starten tippen</button><p id=gate-p>Schaltet den Ton für heute Abend ein</p></div></div>
-<button id=lang class=lang onclick="toggleLang()" aria-label=Language></button>
-<div id=flash></div><div id=off class=offline hidden></div>
-<div id=pause style="display:none;position:fixed;inset:0;z-index:99;background:#000b;color:#fff;align-items:center;justify-content:center;font:800 min(16vw,16vh) 'Bricolage Grotesque',sans-serif"></div>
-<div id=prompt onclick="keepAlive()"></div>
-<script src="https://www.youtube.com/iframe_api"></script>
-<script type=module src="/js/tv.js"></script>
+<link rel=stylesheet href=/style.css>
+<main class=hub>
+  <h1 class=ink data-t="Teichmeisters Quiz">Teichmeisters Quiz</h1>
+  <p>Ein Bildschirm für alle, ein Handy pro Person. Was spielen wir?</p>
+  <nav>
+    <a href=/songraten><b>Songraten</b><span>Zwei Teams, ein Buzzer: erkennst du den Song?</span></a>
+    <a href=/quiz><b>Wissensquiz</b><span>Fragen aus sechs Themen, jede Person für sich.</span></a>
+    <a href=/party><b>Party Games</b><span>Schätzfragen und „Wer würde eher …“.</span></a>
+  </nav>
+</main>

@@ -2,6 +2,7 @@
 export const LADDER = [100, 200, 300, 500, 1000, 2000, 3000, 4000, 5000, 7500, 10000, 15000, 20000, 30000, 50000];
 export const SECONDS = 60; // time to answer
 export const LENGTHS = [10, 15, 20];
+export const CATS = { g: 'Länder & Städte', n: 'Natur & Körper', z: 'Wissenschaft & Zahlen', k: 'Kunst & Unterhaltung', h: 'Geschichte', a: 'Sport, Spiel & Alltag' };
 
 export const norm = (s) => String(s ?? '').toLowerCase()
   .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
@@ -25,26 +26,29 @@ export function matches(text, answers) {
 
 const shuffle = (a, rnd) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
 
-export const create = () => ({ phase: 'lobby', players: {}, order: [], hostId: null, length: 15, qs: [], i: 0, ans: {}, shown: {}, cut: {}, until: 0 });
+export const create = () => ({ phase: 'lobby', players: {}, order: [], hostId: null, length: 15, cats: [], qs: [], i: 0, ans: {}, shown: {}, cut: {}, until: 0 });
 
 export const valueAt = (i, n) => LADDER[n < 2 ? 0 : Math.round((i * (LADDER.length - 1)) / (n - 1))];
 
-// bank = [[easy], [medium], [hard]], a question = [text, right, wrong, wrong, wrong, [other spellings]?]
+// bank = [[easy], [medium], [hard]], a question = [text, right, wrong, wrong, wrong, [other spellings], category]
 // used = question texts already played on this device; they come back only when a level runs out
-export function pickQuestions(bank, n, used = new Set(), rnd = Math.random) {
-  const per = [0, 1, 2].map((l) => Math.floor(n / 3) + (l < n % 3 ? 1 : 0));
-  return bank.flatMap((pool, l) => {
-    const fresh = shuffle(pool.filter((q) => !used.has(q[0])), rnd), old = shuffle(pool.filter((q) => used.has(q[0])), rnd);
-    return [...fresh, ...old].slice(0, per[l]);
-  }).map(([text, right, w1, w2, w3, alts], i) => {
+// cats = category keys to play, empty = all. A level that is too small is topped up from the other levels.
+export function pickQuestions(bank, n, used = new Set(), rnd = Math.random, cats = []) {
+  const pools = bank.map((pool, l) => {
+    const mine = pool.filter((q) => !cats.length || cats.includes(q[6]));
+    return [...shuffle(mine.filter((q) => !used.has(q[0])), rnd), ...shuffle(mine.filter((q) => used.has(q[0])), rnd)].map((q) => ({ q, l }));
+  });
+  const picked = pools.flatMap((p, l) => p.splice(0, Math.floor(n / 3) + (l < n % 3 ? 1 : 0)));
+  picked.push(...pools.flat().slice(0, n - picked.length));
+  return picked.sort((a, b) => a.l - b.l).map(({ q: [text, right, w1, w2, w3, alts] }, i) => {
     const options = shuffle([right, w1, w2, w3], rnd);
-    return { text, options, right: options.indexOf(right), alts: [right, ...(alts || [])], value: valueAt(i, n) };
+    return { text, options, right: options.indexOf(right), alts: [right, ...(alts || [])], value: valueAt(i, picked.length) };
   });
 }
 
 export function start(s, bank, now, used, rnd = Math.random) {
   if (!s.order.length || (s.phase !== 'lobby' && s.phase !== 'end')) return false;
-  s.qs = pickQuestions(bank, s.length, used, rnd);
+  s.qs = pickQuestions(bank, s.length, used, rnd, s.cats);
   s.i = 0;
   for (const p of Object.values(s.players)) { p.score = 0; p.joker = true; p.right = 0; }
   ask(s, now);
@@ -82,6 +86,12 @@ export function next(s, now) {
 }
 export function toLobby(s) { s.phase = 'lobby'; s.qs = []; s.i = 0; s.ans = {}; s.shown = {}; s.cut = {}; return true; }
 
+export function toggleCat(s, c) {
+  if (!Object.hasOwn(CATS, c)) return false;
+  s.cats = s.cats.includes(c) ? s.cats.filter((x) => x !== c) : [...s.cats, c];
+  return true;
+}
+
 // An action from a phone. Returns true when the state changed. `ctx` = { bank, used, now }.
 export function act(s, pid, m, ctx) {
   if (!pid || !m) return false;
@@ -104,6 +114,7 @@ export function act(s, pid, m, ctx) {
     return true;
   }
   if (host && m.type === 'length' && s.phase === 'lobby' && LENGTHS.includes(m.n)) { s.length = m.n; return true; }
+  if (host && m.type === 'cat' && s.phase === 'lobby') return toggleCat(s, m.c);
   if (host && m.type === 'start') return start(s, ctx.bank, ctx.now, ctx.used);
   if (host && m.type === 'lobby' && s.phase === 'end') return toLobby(s);
   // everything below belongs to one question: a late tap from the previous one is ignored
@@ -136,7 +147,7 @@ export function view(s, pid) {
   const v = {
     phase: s.phase, i: s.i, n: s.qs.length || s.length, host: pid === s.hostId, until: s.until,
     name: me.name, score: me.score, joker: me.joker, place: rank.findIndex((p) => p.score === me.score) + 1,
-    players: s.order.length, length: s.length,
+    players: s.order.length, length: s.length, cats: s.cats,
   };
   const q = s.qs[s.i];
   if (!q || s.phase === 'lobby' || s.phase === 'end') return v;

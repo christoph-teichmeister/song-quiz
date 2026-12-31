@@ -14,6 +14,9 @@ test('quiz: two phones join, answer by choice and by typing, host accepts, next 
     const b = await w.open(`/quiz/play?code=${code}&p=Ben`);
     await b.click('[data-on=join]');
     await waitText(tv, /Ben/);
+    await a.click('[data-on="cat:g"]');
+    await waitText(tv, /Alle Themen/);
+    await a.click('[data-on=allcats]');
     await a.click('[data-on="length:10"]');
     await a.click('[data-on=start]');
     await waitText(tv, /Frage 1 von 10/);

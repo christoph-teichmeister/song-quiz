@@ -12,7 +12,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applica
 export function serve() {
   const srv = http.createServer(async (req, res) => {
     let p = new URL(req.url, 'http://x').pathname;
-    if (p === '/' || p === '/quiz') p = `${p === '/' ? '' : p}/index.html`; else if (!extname(p)) p += '.html'; // cleanUrls, like Firebase Hosting
+    if (p === '/' || p === '/quiz' || p === '/party') p = `${p === '/' ? '' : p}/index.html`; else if (!extname(p)) p += '.html'; // cleanUrls, like Firebase Hosting
     try { const f = normalize(join(PUBLIC, p)); if (!f.startsWith(PUBLIC)) throw 0; const body = await readFile(f); res.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream' }); res.end(body); }
     catch { res.writeHead(404); res.end('not found'); }
   });

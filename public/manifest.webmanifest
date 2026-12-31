@@ -1,6 +1,6 @@
 {
-  "name": "Song Quiz",
-  "short_name": "Song Quiz",
+  "name": "Teichmeisters Quiz",
+  "short_name": "Quiz",
   "description": "Party song guessing game: team up, buzz in, guess the song.",
   "start_url": "/play",
   "scope": "/",
