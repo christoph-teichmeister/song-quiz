@@ -1,4 +1,5 @@
 // Quiz host page: owns the state, phones send actions to rooms/quiz-XXXX/actions and read their own view.
+import { ORIGIN, HOST } from './origin.js';
 import { qrSvg } from './qr.js';
 import { create, act, start, reveal, next, accept, toLobby, toggleCat, view, ranking, allAnswered, SECONDS, LENGTHS, CATS } from './quiz.js';
 import { $, esc, board, hostRoom } from './room.js';
@@ -6,7 +7,7 @@ import { $, esc, board, hostRoom } from './room.js';
 const fresh = new URLSearchParams(location.search).has('new');
 const room = hostRoom('quiz', 'qzRoom', fresh);
 const code = room.code;
-const joinUrl = `${location.origin}/quiz/play?code=${code}`;
+const joinUrl = `${ORIGIN}/quiz/play?code=${code}`;
 
 let s = null;
 if (!fresh) try { s = JSON.parse(localStorage.qzState || 'null'); } catch {}
@@ -35,7 +36,7 @@ function render() {
   if (s.phase === 'lobby') {
     h = `<a class=home href="/?hub">‹ Alle Spiele</a><h1 class=ink data-t="Wissensquiz">Wissensquiz</h1><h2>Handy zücken, QR-Code scannen, mitraten</h2>
       <div class="qrcard lobbyqr"><div class=qrsvg>${qrSvg(joinUrl)}</div></div>
-      <p>${esc(location.host)}/quiz/play · Code <span class=code>${code}</span></p>
+      <p>${esc(HOST)}/quiz/play · Code <span class=code>${code}</span></p>
       <div class=names>${names.length ? names.map((n) => `<span class=chip>${esc(n)}</span>`).join('') : '<span class=hint>Noch niemand da</span>'}</div>
       <div class=seg>${LENGTHS.map((n) => `<button class="${s.length === n ? 'on' : ''}" data-on="len:${n}">${n} Fragen</button>`).join('')}</div>
       <div class=cats><button class="${s.cats.length ? '' : 'on'}" data-on="allcats">Alle Themen</button>${Object.entries(CATS).map(([k, n]) => `<button class="${s.cats.includes(k) ? 'on' : ''}" data-on="cat:${k}">${n}</button>`).join('')}</div>

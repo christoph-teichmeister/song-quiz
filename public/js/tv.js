@@ -1,3 +1,4 @@
+import { ORIGIN } from './origin.js';
 import { createSession, join, act, tick, view, awards, buildPool, inRandom, overlaySongs, T, SPARE } from './game.js';
 import { qrSvg } from './qr.js';
 import { RULES, rulesFor } from './rules.js';
@@ -185,7 +186,7 @@ document.addEventListener('visibilitychange', () => { if (booted) heartbeat(); }
 window.keepAlive = () => { if (session) { session.lastActivity = now(); session.promptUntil = 0; publish(); } };
 
 const q = (url) => `<div class=qrsvg>${qrSvg(url)}</div>`;
-const base = location.origin, rq = ROOM === 'main' ? '' : 'room=' + ROOM;
+const base = ORIGIN, rq = ROOM === 'main' ? '' : 'room=' + ROOM;
 const fr = (x) => S.settings.buzzers === 'all' ? t('tv.everyone') : esc(S.players.find((p) => p.id === S.teams[x].front)?.name) || '–';
 const nl = (t) => Math.max(1, ((S.players.find((p) => p.id === S.teams[t].front)?.name || '').length) / 9); // font shrinks for long names
 const matchup = () => `<div class=matchup><div class="mu A"><small>Team A</small><b style="--n:${nl('A')}">${fr('A')}</b><span>${t('tv.atBuzzer')}</span></div><div class=vs>vs</div><div class="mu B"><small>Team B</small><b style="--n:${nl('B')}">${fr('B')}</b><span>${t('tv.atBuzzer')}</span></div></div>`;
