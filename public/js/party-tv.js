@@ -1,11 +1,12 @@
 // Party host page: owns the state, phones send actions to rooms/party-XXXX/actions and read their own view.
+import { ORIGIN, HOST } from './origin.js';
 import { qrSvg } from './qr.js';
 import { create, act, start, reveal, next, toLobby, view, ranking, named, allAnswered, GAMES, LENGTHS, SECONDS } from './party.js';
 import { $, esc, num, board, hostRoom } from './room.js';
 
 const fresh = new URLSearchParams(location.search).has('new');
 const room = hostRoom('party', 'ptRoom', fresh);
-const joinUrl = `${location.origin}/party/play?code=${room.code}`;
+const joinUrl = `${ORIGIN}/party/play?code=${room.code}`;
 
 let s = null;
 if (!fresh) try { s = JSON.parse(localStorage.ptState || 'null'); } catch {}
@@ -36,7 +37,7 @@ function render() {
   if (s.phase === 'lobby') {
     h = `<a class=home href="/?hub">‹ Alle Spiele</a><h1 class=ink data-t="Party Games">Party Games</h1><h2>Handy zücken, QR-Code scannen, mitmachen</h2>
       <div class="qrcard lobbyqr"><div class=qrsvg>${qrSvg(joinUrl)}</div></div>
-      <p>${esc(location.host)}/party/play · Code <span class=code>${room.code}</span></p>
+      <p>${esc(HOST)}/party/play · Code <span class=code>${room.code}</span></p>
       <div class=names>${names.length ? names.map((n) => `<span class=chip>${esc(n)}</span>`).join('') : '<span class=hint>Noch niemand da</span>'}</div>
       ${seg(Object.entries(GAMES), s.game, 'game')}${seg(LENGTHS.map((n) => [n, `${n} Runden`]), s.length, 'len')}
       ${names.length ? btn('Los geht’s', 'start') : ''}`;

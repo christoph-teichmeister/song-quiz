@@ -97,7 +97,7 @@ Charts now, 80s, 90s, 2000s, Christmas, movie/TV themes, intro-only, speed (play
 
 ## Live
 
-- URL: https://songs.teichmeister.lu (also https://song-quiz-xmas-a414536c.web.app) (TV `/`, phones `/play`), Firebase project `song-quiz-xmas-a414536c`, DB in europe-west1.
+- URL: https://quiz.teichmeister.lu (also https://songs.teichmeister.lu, https://song-quiz-xmas-a414536c.web.app) (TV `/`, phones `/play`), Firebase project `song-quiz-xmas-a414536c`, DB in europe-west1.
 - The device that opens `/` runs the game: keep that tab visible, awake and on power (hidden tabs throttle timers).
 - Gotcha: Firebase Hosting caches `/` for an hour by default; `firebase.json` sets `no-cache` for everything, otherwise redeploys do not show up.
 - Gotcha: `game.js` must live under `public/` (`public/js/`) (hosting only serves that folder); Firebase rejects `undefined` values, so views are JSON round-tripped before writing.

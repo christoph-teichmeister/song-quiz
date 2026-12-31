@@ -1,3 +1,4 @@
+import { ORIGIN } from './origin.js';
 import { D, r, rr, ROOM, db } from './db.js';
 import { xmas } from './xmas.js';
 import { awards, T, canJoin } from './game.js';
@@ -88,8 +89,8 @@ Object.assign(window, {
   askDelete: (v) => { delConfirm = v; render(); },
   doDelete: async () => { try { await D.remove(r(`users/${user.uid}`)); await removeAccount(); sheet = null; } catch (e) { authMsg = authError(e); } render(); },
   hostHome: () => { homeRoom = Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => b.toString(16).padStart(2, '0')).join(''); D.set(r(`users/${user.uid}/rooms/${homeRoom}`), { created: Date.now() }); sheet = 'home'; render(); },
-  copyLink: () => { navigator.clipboard?.writeText(location.origin + '/?room=' + homeRoom).then(() => { authMsg = t('copied'); render(); }).catch(() => {}); },
-  shareLink: () => { const url = location.origin + '/?room=' + homeRoom; if (navigator.share) navigator.share({ title: 'Teichmeisters Quiz', text: t('shareText'), url }).catch(() => {}); else window.copyLink(); },
+  copyLink: () => { navigator.clipboard?.writeText(ORIGIN + '/?room=' + homeRoom).then(() => { authMsg = t('copied'); render(); }).catch(() => {}); },
+  shareLink: () => { const url = ORIGIN + '/?room=' + homeRoom; if (navigator.share) navigator.share({ title: 'Teichmeisters Quiz', text: t('shareText'), url }).catch(() => {}); else window.copyLink(); },
   installApp: async () => { if (deferredInstall) { deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; } else installHint = t('iosHint'); render(); },
 });
 
@@ -149,7 +150,7 @@ function sheetHtml() {
     <button class=btn onclick="hostHome()">${t('hostHome')}</button><button class="btn ghost" onclick="openSheet('stats')">${t('myStats')}</button>${adminPath ? `<a class="btn ghost" href="/${esc(adminPath)}">${t('adminLink')}</a>` : ''}<button class="btn ghost" onclick="doSignOut()">${t('signOut')}</button>
     ${delConfirm ? `<p class=err>${t('delAsk')}</p><button class=btn onclick="doDelete()">${t('delYes')}</button><button class="btn ghost" onclick="askDelete(false)">${t('cancel')}</button>` : `<button class="btn ghost" onclick="askDelete(true)">${t('delBtn')}</button>`}${msg}${close}`;
   else if (sheet === 'rules') inner = `<h2>${t('howToPlay')}</h2>${ruleCards([...RULES(), MODE_RULE('intro'), MODE_RULE('speed')])}${close}`;
-  else if (sheet === 'home') { const link = location.origin + '/?room=' + homeRoom; inner = `<h2>${t('homeH')}</h2><p>${t('homeP')}</p>
+  else if (sheet === 'home') { const link = ORIGIN + '/?room=' + homeRoom; inner = `<h2>${t('homeH')}</h2><p>${t('homeP')}</p>
     <div class=card style="word-break:break-all;font-size:.9rem">${esc(link)}</div><div class=qrsvg style="width:150px;background:#fff;padding:8px;border-radius:12px;margin:auto">${qrSvg(link)}</div>
     <button class=btn onclick="copyLink()">${t('copyLink')}</button><button class="btn ghost" onclick="shareLink()">${t('share')}</button>${msg}${close}`; }
   else if (sheet === 'stats') {
