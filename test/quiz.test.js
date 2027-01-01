@@ -94,6 +94,7 @@ test('time up: the phones are told first and can still send, the reveal follows 
   assert.equal(s.phase, 'question');
   assert.equal(view(s, 'a').closing, true);
   ctx.now = s.until + 500;
+  assert.equal(send('a', { type: 'reveal' }), false); // the host cannot cut the grace time short
   assert.ok(send('a', { type: 'answer', text: 'late' }));
   assert.equal(timeUp(s, s.until + GRACE_MS - 1), false);
   assert.ok(timeUp(s, s.until + GRACE_MS));

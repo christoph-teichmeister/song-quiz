@@ -189,7 +189,7 @@ export function act(s, pid, m, ctx) {
   if (host && m.type === 'lobby' && s.phase === 'end') return toLobby(s);
   // everything below belongs to one question: a late tap from the previous one is ignored
   if (m.i !== s.i) return false;
-  if (host && m.type === 'reveal') return reveal(s);
+  if (host && m.type === 'reveal') return !s.closeAt && reveal(s); // in the grace time the reveal comes by itself
   if (host && m.type === 'accept') return accept(s, m.who);
   if (host && m.type === 'open') return open(s, m.who);
   if (host && m.type === 'openall') return openAll(s, ctx.now);

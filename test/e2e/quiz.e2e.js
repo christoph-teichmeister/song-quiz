@@ -127,6 +127,24 @@ test('quiz: Die leichten Fünf in teams, drawn and typed, revealed one by one an
   } finally { await w.close(); await browser.close(); srv.close(); }
 });
 
+test('quiz: time up sends a typed classic answer without "lock in"', async () => {
+  const srv = await serve(), browser = await launch(), w = await newWorld(browser, srv.url);
+  try {
+    const tv = await w.open('/quiz?new');
+    const code = await until(() => tv.evaluate(() => localStorage.qzRoom), 'code');
+    const a = await w.open(`/quiz/play?code=${code}&p=Anna`);
+    await a.click('[data-on=join]');
+    await a.click('[data-on=start]');
+    await a.fill('#text', 'Rhein');
+    await tv.evaluate(() => { const s = JSON.parse(localStorage.qzState); s.until = Date.now() + 1500; localStorage.qzState = JSON.stringify(s); });
+    await tv.goto(srv.url + '/quiz');
+    await until(() => tv.evaluate(() => JSON.parse(localStorage.qzState).phase === 'reveal'), 'reveal', 12000);
+    const s = await tv.evaluate(() => JSON.parse(localStorage.qzState));
+    assert.deepEqual(Object.values(s.ans).map((x) => x.text), ['Rhein']);
+    assert.deepEqual(w.errors, []);
+  } finally { await w.close(); await browser.close(); srv.close(); }
+});
+
 test('quiz: time up sends what was typed or drawn without "done", empty stays empty', async () => {
   const srv = await serve(), browser = await launch(), w = await newWorld(browser, srv.url);
   try {

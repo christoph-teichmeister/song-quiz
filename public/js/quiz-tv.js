@@ -120,7 +120,7 @@ $('main').addEventListener('click', (e) => {
   if (k === 'allcats') { s.cats = []; changed(true); }
   if (k === 'len') { s.length = +v; changed(true); }
   if (k === 'start') { const c = ctx(); changed(start(s, c.bank, c.now, c.used)); }
-  if (k === 'reveal') changed(reveal(s));
+  if (k === 'reveal' && !s.closeAt) changed(reveal(s));
   if (k === 'open') changed(open(s, v));
   if (k === 'openall') changed(openAll(s, Date.now()));
   if (k === 'accept') changed(accept(s, v));
