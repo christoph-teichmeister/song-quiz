@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { create, act, view, reveal, tick, matches, norm, pickQuestions, valueAt, bonus, isDrawing, teamScores, DRAW_MAX, OPEN_MS, SECONDS, LADDER } from '../public/js/quiz.js';
+import { create, act, view, reveal, tick, matches, norm, pickQuestions, valueAt, bonus, isDrawing, flagKey, teamScores, DRAW_MAX, OPEN_MS, SECONDS, LADDER } from '../public/js/quiz.js';
 
 const bank = JSON.parse(readFileSync('public/quiz/questions.json', 'utf8'));
 
@@ -168,4 +168,17 @@ test('ids that could carry markup are refused', () => {
   assert.equal(act(s, 'x"><img>', { type: 'join', name: 'Eve' }, ctx), false);
   assert.equal(act(s, undefined, { type: 'join', name: 'Ghost' }, ctx), false);
   assert.ok(act(s, 'sim-Anna', { type: 'join', name: 'Anna' }, ctx));
+});
+
+test('flag a question: any player, once, only while a question is on screen', () => {
+  const { s, send } = table(2);
+  assert.equal(send('b', { type: 'flag' }), false);
+  send('a', { type: 'start' });
+  assert.ok(send('b', { type: 'flag' }));
+  assert.equal(view(s, 'a').flagged, true);
+  assert.equal(send('a', { type: 'flag' }), false);
+  send('a', { type: 'reveal' });
+  send('a', { type: 'next' });
+  assert.equal(s.flagged, false);
+  assert.match(flagKey(s.qs[0].text), /^q[0-9a-f]{8}$/);
 });

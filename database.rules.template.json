@@ -58,6 +58,17 @@
         "$other": { ".validate": false }
       }
     },
+    "quizFlags": {
+      ".read": "auth != null && auth.uid === '__ADMIN_UID__'",
+      "$key": {
+        ".write": "(auth != null && auth.uid === '__ADMIN_UID__') || (!data.exists() && newData.exists())",
+        ".validate": "$key.matches(/^q[0-9a-f]{8}$/) && newData.hasChildren(['text', 'answer', 'ts'])",
+        "text": { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "answer": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "ts": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
     "songsIndex": {
       ".read": true,
       ".write": "auth != null && auth.uid === '__ADMIN_UID__'"
