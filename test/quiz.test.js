@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { create, act, view, reveal, tick, matches, norm, pickQuestions, valueAt, CATS, bonus, isDrawing, flagKey, teamScores, DRAW_MAX, OPEN_MS, SECONDS, LADDER } from '../public/js/quiz.js';
+import { create, act, view, reveal, tick, matches, norm, pickQuestions, valueAt, CATS, bonus, isDrawing, flagKey, teamScores, timeUp, GRACE_MS, DRAW_MAX, OPEN_MS, SECONDS, LADDER } from '../public/js/quiz.js';
 
 const bank = JSON.parse(readFileSync('public/quiz/questions.json', 'utf8'));
 
@@ -83,6 +83,23 @@ test('30 seconds; the speed bonus falls with the time that is left and is classi
   send('a', { type: 'answer', choice: s.qs[0].right });
   reveal(s);
   assert.equal(s.players.a.score, s.qs[0].value + bonus(s.qs[0].value, 15));
+});
+
+test('time up: the phones are told first and can still send, the reveal follows after the grace time', () => {
+  const { s, ctx, send } = table(2);
+  send('a', { type: 'start' });
+  assert.equal(timeUp(s, s.until - 1), false);
+  assert.equal(view(s, 'a').closing, false);
+  assert.ok(timeUp(s, s.until));
+  assert.equal(s.phase, 'question');
+  assert.equal(view(s, 'a').closing, true);
+  ctx.now = s.until + 500;
+  assert.equal(send('a', { type: 'reveal' }), false); // the host cannot cut the grace time short
+  assert.ok(send('a', { type: 'answer', text: 'late' }));
+  assert.equal(timeUp(s, s.until + GRACE_MS - 1), false);
+  assert.ok(timeUp(s, s.until + GRACE_MS));
+  assert.equal(s.phase, 'reveal');
+  assert.equal(send('b', { type: 'answer', text: 'too late' }), false);
 });
 
 test('drawings: only plain move/line paths within the size limit', () => {

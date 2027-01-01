@@ -9,6 +9,7 @@ let name = saved, v = null, room = null, seen = false, lastKey = '', howOpen = f
 // the drawing stays on this phone until "done"; strokes are SVG path pieces in a 320x240 box
 let mode = 'type', strokes = [], drawnFor = '', pen = null;
 const path = () => strokes.join('');
+let draft = '', sentFor = ''; // draft: what stands in the text field, kept for the send at time up
 let warn = '', sure = ''; // warn: note under the pad; sure: the question the host asked to close without an own answer
 
 const head = () => `<div class=hdr><b>${v.team ? `<span class=${v.team}>${v.team}</span> ` : ''}${esc(v.name)}</b>${langPill()}<span class=score-pill>${num(v.score)}</span></div>`;
@@ -50,6 +51,13 @@ function classicBody(q) {
   return `<input class=input id=text placeholder="${t('q.answerPh')}" maxlength=60 autocomplete=off>${button(t('q.lockDouble'), 'text')}${button(t('q.show4'), 'options', 'ghost')}`;
 }
 
+// time is up: send what is still unsent; the visible kind of answer first, nothing if both are empty
+function sendDraft() {
+  const text = draft.trim(), draw = v.five ? path() : '';
+  if (draw && (mode === 'draw' || !text)) send({ type: 'answer', i: v.i, draw });
+  else if (text) send({ type: 'answer', i: v.i, text });
+}
+
 function render() {
   let h;
   if (code.length !== 4 || (seen && !room)) {
@@ -64,7 +72,8 @@ function render() {
     h = `${head()}<div class=center><h1>${v.totals ? (A === B ? t('q.draw') : t('q.teamWins', { team: A > B ? 'A' : 'B' })) : t('q.place', { n: v.place })}</h1><p>${t('q.points', { n: num(v.score) })}</p></div>${totals()}${v.host ? button(t('q.newRound'), 'lobby') : ''}`;
   } else {
     const q = v.phase === 'question';
-    if (drawnFor !== `${v.i}:${v.text}`) { drawnFor = `${v.i}:${v.text}`; strokes = []; pen = null; warn = ''; }
+    if (drawnFor !== `${v.i}:${v.text}`) { drawnFor = `${v.i}:${v.text}`; strokes = []; draft = ''; pen = null; warn = ''; }
+    if (q && v.closing && !v.answer && sentFor !== drawnFor) { sentFor = drawnFor; sendDraft(); }
     const left = Math.max(0, Math.min(SECONDS, (v.until - Date.now()) / 1000)); // needs roughly right clocks on both devices; only the bar
     h = `${head()}<div class=hdr><span>${t('q.gameOf', { n: v.i + 1, m: v.n })}</span><span>${t('q.points', { n: num(v.value) })}</span></div>
       ${q ? `<div class=cdp><div><i style="animation-duration:${SECONDS}s;animation-delay:-${SECONDS - left}s"></i></div></div>` : ''}
@@ -77,9 +86,9 @@ function render() {
     if (b) { b.disabled = !!v.flagged; b.textContent = t(v.flagged ? 'flagged' : 'q.flag'); }
     return;
   }
-  const typing = $('text')?.value, focus = document.activeElement?.id;
+  const focus = document.activeElement?.id;
   lastKey = key; $('main').innerHTML = h;
-  if (typing && $('text')) { $('text').value = typing; if (focus === 'text') $('text').focus(); }
+  if ($('text')) { $('text').value = draft; if (focus === 'text') $('text').focus(); }
   paint();
 }
 
@@ -118,6 +127,7 @@ $('main').addEventListener('pointermove', (e) => {
 });
 for (const type of ['pointerup', 'pointercancel']) $('main').addEventListener(type, (e) => { if (pen?.id !== e.pointerId) return; pen = null; if (warn === 'q.drawFirst') { warn = ''; render(); } });
 
+$('main').addEventListener('input', (e) => { if (e.target.id === 'text') draft = e.target.value; });
 $('main').addEventListener('click', (e) => {
   if (e.target.closest('summary')) { howOpen = !e.target.closest('details').open; return; }
   const on = e.target.closest('[data-on]')?.dataset.on;

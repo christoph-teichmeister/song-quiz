@@ -85,7 +85,7 @@ const TXT = {
     'q.r.classic': 'Klassisch', 'q.r.classic.t': 'Antwort tippen zählt doppelt. Oder vier Antworten zeigen lassen und eine wählen, einmal pro Spiel mit 50:50-Joker.',
     'q.r.bonus': 'Tempo-Bonus', 'q.r.bonus.t': 'Nur bei Klassisch: Richtig und schnell bringt bis zu 50 % extra, je mehr Zeit noch auf der Uhr ist. Bei halber Zeit sind es 25 %.',
     'q.r.five': 'Die leichten Fünf', 'q.r.five.t': 'Keine Auswahl, kein Joker, kein Bonus. Tippen oder mit dem Finger schreiben und zeichnen, dann „Fertig“. Erst dann deckt die Spielleitung die Antworten auf und hakt ab, wer richtig lag.',
-    'q.r.time': '30 Sekunden', 'q.r.time.t': 'So lange hast du pro Frage. Ohne „Fertig“ zählt nichts.',
+    'q.r.time': '30 Sekunden', 'q.r.time.t': 'So lange hast du pro Frage. Ist die Zeit um, wird automatisch abgeschickt, was du bis dahin getippt oder gezeichnet hast.',
     'q.r.teams': 'Teams', 'q.r.teams.t': 'Auf Wunsch Team A gegen Team B: die Punkte aller im Team zählen zusammen. Sonst spielt jeder für sich.',
   },
   en: {
@@ -161,7 +161,7 @@ const TXT = {
     'q.r.classic': 'Classic', 'q.r.classic.t': 'A typed answer counts double. Or show four answers and pick one, with a 50:50 joker once per game.',
     'q.r.bonus': 'Speed bonus', 'q.r.bonus.t': 'Classic only: right and fast earns up to 50% extra, the more time is left on the clock. At half time it is 25%.',
     'q.r.five': 'The Easy Five', 'q.r.five.t': 'No options, no joker, no bonus. Type, or write and draw with your finger, then tap “Done”. Only then the host reveals the answers and ticks who was right.',
-    'q.r.time': '30 seconds', 'q.r.time.t': 'That is your time per question. Without “Done” nothing counts.',
+    'q.r.time': '30 seconds', 'q.r.time.t': 'That is your time per question. When it is up, whatever you have typed or drawn is sent automatically.',
     'q.r.teams': 'Teams', 'q.r.teams.t': 'If the host likes, Team A plays Team B: the points of everyone in a team add up. Otherwise everyone plays alone.',
   },
 };
