@@ -9,13 +9,14 @@ let name = saved, v = null, room = null, seen = false, lastKey = '', howOpen = f
 // the drawing stays on this phone until "done"; strokes are SVG path pieces in a 320x240 box
 let mode = 'type', strokes = [], drawnFor = '', pen = null;
 const path = () => strokes.join('');
+let warn = '', sure = ''; // warn: note under the pad; sure: the question the host asked to close without an own answer
 
 const head = () => `<div class=hdr><b>${v.team ? `<span class=${v.team}>${v.team}</span> ` : ''}${esc(v.name)}</b>${langPill()}<span class=score-pill>${num(v.score)}</span></div>`;
 const totals = () => (v.totals ? `<p class=totals><b class=A>Team A ${num(v.totals.A)}</b><b class=B>Team B ${num(v.totals.B)}</b></p>` : '');
 const button = (label, on, cls = '') => `<button class="btn ${cls}" data-on="${on}">${label}</button>`;
 
 function lobby() {
-  const host = v.host ? `${pickers(v.style, v.teams)}<div class=seg>${LENGTHS.map((n) => `<button class="${v.length === n ? 'on' : ''}" data-on="length:${n}">${n}</button>`).join('')}</div>${cats(v.cats || [])}${button(t('q.startN', { n: v.length }), 'start')}` : `<p class=hint>${t('q.soon')}</p>`;
+  const host = v.host ? `${pickers(v.style, v.teams)}<div class=seg>${LENGTHS.map((n) => `<button class="${v.length === n ? 'on' : ''}" data-on="length:${n}">${n}</button>`).join('')}</div>${cats(v.cats || [])}${v.canStart ? button(t('q.startN', { n: v.length }), 'start') : `<button class=btn disabled>${t('q.needTeams')}</button>`}` : `<p class=hint>${t('q.soon')}</p>`;
   const team = v.teams ? `<div class=team-cards>${['A', 'B'].map((x) => `<button class="team-card ${x}${v.team === x ? ' on' : ''}" data-on="team:${x}"><h3 class=${x}>Team ${x}</h3><div class=chips>${(v.members || []).filter((m) => m.team === x).map((m) => `<span class=chip>${esc(m.name)}</span>`).join('')}</div></button>`).join('')}</div>` : '';
   return `${head()}<h2>${t('q.youIn')}</h2><p class=hint>${t('q.inGame', { n: v.players })}</p>${team}${host}${rules('rules', howOpen)}${button(t('q.leave'), 'leave', 'ghost')}`;
 }
@@ -27,9 +28,9 @@ function fiveBody(q) {
   if (q) {
     return `<div class=seg><button class="${mode === 'type' ? 'on' : ''}" data-on="mode:type">${t('q.type')}</button><button class="${mode === 'draw' ? 'on' : ''}" data-on="mode:draw">${t('q.draw2')}</button></div>${mode === 'type'
       ? `<input class=input id=text placeholder="${t('q.answerPh')}" maxlength=60 autocomplete=off>${button(t('q.done'), 'text')}`
-      : `<canvas id=pad width=640 height=480></canvas><div class=row2>${button(t('q.undo'), 'undo', 'ghost')}${button(t('q.clear'), 'clear', 'ghost')}</div>${button(t('q.done'), 'draw')}`}`;
+      : `<canvas id=pad width=640 height=480></canvas>${warn ? `<p class=err>${t(warn)}</p>` : ''}<div class=row2>${button(t('q.undo'), 'undo', 'ghost')}${button(t('q.clear'), 'clear', 'ghost')}</div>${button(t('q.done'), 'draw')}`}`;
   }
-  const mine = !a ? t('q.noAnswer') : !v.solution ? t('q.waitCheck') : a.ok ? t('q.right', { n: num(a.pts) }) : t('q.wrong');
+  const mine = !a ? t('q.noAnswer') : a.ok ? t('q.right', { n: num(a.pts) }) : t('q.waitCheck'); // no tick is not yet a "wrong"
   const list = (v.answers || []).map((x) => `<div class=typed><span>${esc(x.name)}: ${x.open ? (x.draw ? t('q.drawing') : `„${esc(x.text)}“`) : `<i>${t('q.hidden')}</i>`}</span>${!x.open ? button('👁', `open:${x.id}`, 'ghost') : v.solution ? button(t(x.ok ? 'q.isRight' : 'q.markRight'), `accept:${x.id}`, 'ghost') : ''}</div>`).join('');
   return `<h2>${mine}</h2>${v.solution ? `<p class=center>${t('q.solution', { text: esc(v.solution) })}</p>` : `<p class=hint>${t('q.look')}</p>`}${v.host ? `${list}${v.solution ? button(t(v.i + 1 < v.n ? 'q.next' : 'q.final'), 'next') : v.counting ? '' : button(t('q.openAll'), 'openall')}` : ''}${totals()}`;
 }
@@ -63,11 +64,11 @@ function render() {
     h = `${head()}<div class=center><h1>${v.totals ? (A === B ? t('q.draw') : t('q.teamWins', { team: A > B ? 'A' : 'B' })) : t('q.place', { n: v.place })}</h1><p>${t('q.points', { n: num(v.score) })}</p></div>${totals()}${v.host ? button(t('q.newRound'), 'lobby') : ''}`;
   } else {
     const q = v.phase === 'question';
-    if (drawnFor !== `${v.i}:${v.text}`) { drawnFor = `${v.i}:${v.text}`; strokes = []; pen = null; }
+    if (drawnFor !== `${v.i}:${v.text}`) { drawnFor = `${v.i}:${v.text}`; strokes = []; pen = null; warn = ''; }
     const left = Math.max(0, Math.min(SECONDS, (v.until - Date.now()) / 1000)); // needs roughly right clocks on both devices; only the bar
     h = `${head()}<div class=hdr><span>${t('q.gameOf', { n: v.i + 1, m: v.n })}</span><span>${t('q.points', { n: num(v.value) })}</span></div>
       ${q ? `<div class=cdp><div><i style="animation-duration:${SECONDS}s;animation-delay:-${SECONDS - left}s"></i></div></div>` : ''}
-      <div class=qtext>${esc(v.text)}</div>${v.five ? fiveBody(q) : classicBody(q)}${q && v.host ? button(t('q.revealHost', { label: t(v.five ? 'q.closeAnswers' : 'q.reveal') }), 'reveal', 'ghost') : ''}`;
+      <div class=qtext>${esc(v.text)}</div>${v.five ? fiveBody(q) : classicBody(q)}${q && v.host ? button(sure === drawnFor ? t('q.sureClose') : t('q.revealHost', { label: t(v.five ? 'q.closeAnswers' : 'q.reveal') }), 'reveal', 'ghost') : ''}`;
   }
   const key = h.replace(/animation-delay:[^"]*/, '');
   if (key === lastKey) return;
@@ -92,7 +93,8 @@ const point = (e) => {
 };
 const room4 = () => DRAW_MAX - path().length > 20; // stop before the host would refuse the drawing
 $('main').addEventListener('pointerdown', (e) => {
-  if (e.target.id !== 'pad' || pen || !room4()) return;
+  if (e.target.id !== 'pad' || pen) return;
+  if (!room4()) { warn = 'q.full'; return render(); }
   e.preventDefault();
   e.target.setPointerCapture(e.pointerId);
   const [x, y] = point(e);
@@ -101,7 +103,8 @@ $('main').addEventListener('pointerdown', (e) => {
   paint();
 });
 $('main').addEventListener('pointermove', (e) => {
-  if (pen?.id !== e.pointerId || !room4()) return;
+  if (pen?.id !== e.pointerId) return;
+  if (!room4()) { pen = null; warn = 'q.full'; return render(); }
   const [x, y] = point(e);
   if (Math.hypot(x - pen.x, y - pen.y) < 3) return;
   Object.assign(pen, { x, y });
@@ -119,9 +122,11 @@ $('main').addEventListener('click', (e) => {
   if (k === 'code') { const c = clean($('code').value); if (c.length === 4) location.search = '?code=' + c; return; }
   if (k === 'join') { name = $('name').value.trim(); if (!name) return $('name').focus(); localStorage.qzName = name; return send({ type: 'join', name }); }
   if (k === 'mode') { mode = x; return render(); }
-  if (k === 'undo') { strokes.pop(); return paint(); }
-  if (k === 'clear') { strokes = []; return paint(); }
-  if (k === 'draw') { if (strokes.length) send({ type: 'answer', i: v.i, draw: path() }); return; }
+  if (k === 'undo') { strokes.pop(); warn = ''; render(); return paint(); }
+  if (k === 'clear') { strokes = []; warn = ''; render(); return paint(); }
+  if (k === 'draw') { if (strokes.length) return send({ type: 'answer', i: v.i, draw: path() }); warn = 'q.drawFirst'; return render(); }
+  // the host's own unsent answer would be lost: ask once
+  if (k === 'reveal' && v.five && !v.answer && sure !== drawnFor) { sure = drawnFor; return render(); }
   if (k === 'text') { const text = $('text').value.trim(); if (!text) return $('text').focus(); return send({ type: 'answer', i: v.i, text }); }
   if (k === 'choice') return send({ type: 'answer', i: v.i, choice: +x });
   if (k === 'cat') return send({ type: 'cat', c: x });

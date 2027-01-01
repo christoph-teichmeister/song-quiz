@@ -159,4 +159,12 @@ test('teams: one player is not enough', () => {
   const { s, send } = table(1);
   send('a', { type: 'teams', on: true });
   assert.equal(send('a', { type: 'start' }), false);
+  assert.equal(view(s, 'a').canStart, false);
+  assert.deepEqual(s.qs, []);
+});
+
+test('ids that could carry markup are refused', () => {
+  const { s, ctx } = table(1);
+  assert.equal(act(s, 'x"><img>', { type: 'join', name: 'Eve' }, ctx), false);
+  assert.ok(act(s, 'sim-Anna', { type: 'join', name: 'Anna' }, ctx));
 });

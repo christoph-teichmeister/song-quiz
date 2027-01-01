@@ -2,7 +2,7 @@
 import { ORIGIN, HOST } from './origin.js';
 import { qrSvg } from './qr.js';
 import { t } from './i18n.js';
-import { create, act, start, reveal, next, accept, open, openAll, tick, allOpen, toLobby, toggleCat, setStyle, setTeams, view, ranking, teamScores, allAnswered, SECONDS, LENGTHS } from './quiz.js';
+import { create, act, start, reveal, next, accept, open, openAll, tick, allOpen, toLobby, toggleCat, canStart, setStyle, setTeams, view, ranking, teamScores, allAnswered, SECONDS, LENGTHS } from './quiz.js';
 import { $, esc, hostRoom } from './room.js';
 import { num, langPill, toggleLang, offlineText, drawing, cats, pickers, rules } from './quiz-ui.js';
 
@@ -47,8 +47,6 @@ function lobby() {
   const names = !s.order.length ? `<span class=hint>${t('q.nobodyYet')}</span>`
     : !s.teams ? chips(s.order)
     : ['A', 'B', null].map((x) => { const ids = s.order.filter((id) => (s.players[id].team ?? null) === x); return ids.length || x ? `<div class=tcol><b class="${x || ''}">${x ? 'Team ' + x : '?'}</b>${chips(ids)}</div>` : ''; }).join('');
-  const both = ['A', 'B'].every((x) => s.order.some((id) => s.players[id].team === x));
-  const ready = !s.teams || (s.order.length > 1 && (both || s.order.some((id) => !s.players[id].team)));
   return `<a class=home href="/?hub">‹ ${t('allGames')}</a><h1 class=ink data-t="${t('q.title')}">${t('q.title')}</h1><h2>${t('q.sub')}</h2>
     <div class="qrcard lobbyqr"><div class=qrsvg>${qrSvg(joinUrl)}</div></div>
     <p>${esc(HOST)}/quiz/play · ${t('q.code')} <span class=code>${code}</span></p>
@@ -56,7 +54,7 @@ function lobby() {
     ${pickers(s.style, s.teams)}
     <div class=seg>${LENGTHS.map((n) => `<button class="${s.length === n ? 'on' : ''}" data-on="len:${n}">${t('q.nQuestions', { n })}</button>`).join('')}</div>
     ${cats(s.cats)}
-    ${s.order.length ? (ready ? btn(t('q.start'), 'start') : btn(t('q.needTeams'), 'start', '', true)) : ''}
+    ${s.order.length ? (canStart(s) ? btn(t('q.start'), 'start') : btn(t('q.needTeams'), 'start', '', true)) : ''}
     ${rules('rulegrid', howOpen)}`;
 }
 

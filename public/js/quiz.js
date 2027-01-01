@@ -54,13 +54,19 @@ export function pickQuestions(bank, n, used = new Set(), rnd = Math.random, cats
   });
 }
 
+// teams need someone on both sides; players without a team fill the gap at start
+export function canStart(s) {
+  if (!s.order.length) return false;
+  if (!s.teams) return true;
+  const has = (t) => s.order.some((id) => s.players[id].team === t);
+  return s.order.length > 1 && ((has('A') && has('B')) || s.order.some((id) => !s.players[id].team));
+}
 export function start(s, bank, now, used, rnd = Math.random) {
-  if (!s.order.length || (s.phase !== 'lobby' && s.phase !== 'end')) return false;
-  s.qs = pickQuestions(bank, s.length, used, rnd, s.cats);
+  if (!canStart(s) || (s.phase !== 'lobby' && s.phase !== 'end')) return false;
   if (s.teams) {
     for (const id of s.order) s.players[id].team ||= smaller(s, id);
-    if (!['A', 'B'].every((t) => s.order.some((id) => s.players[id].team === t))) return false;
   }
+  s.qs = pickQuestions(bank, s.length, used, rnd, s.cats);
   // mix: the style changes from question to question, which one starts is random
   const off = s.style === 'mix' ? Math.floor(rnd() * 2) : 0;
   s.qs.forEach((q, i) => { q.five = s.style === 'five' || (s.style === 'mix' && (i + off) % 2 === 1); });
@@ -133,7 +139,7 @@ export function toggleCat(s, c) {
 
 // An action from a phone. Returns true when the state changed. `ctx` = { bank, used, now }.
 export function act(s, pid, m, ctx) {
-  if (!pid || !m) return false;
+  if (!/^[\w-]{1,40}$/.test(pid) || !m) return false; // ids end up in the markup of the TV and the host phone
   if (m.type === 'join') {
     const name = String(m.name || '').trim().slice(0, 20);
     if (!name) return false;
@@ -205,7 +211,7 @@ export function view(s, pid) {
   const v = {
     phase: s.phase, i: s.i, n: s.qs.length || s.length, host: pid === s.hostId, until: s.until,
     name: me.name, score: me.score, joker: me.joker, place: rank.findIndex((p) => p.score === me.score) + 1,
-    players: s.order.length, length: s.length, cats: s.cats, style: s.style, teams: s.teams,
+    players: s.order.length, canStart: canStart(s), length: s.length, cats: s.cats, style: s.style, teams: s.teams,
     team: s.teams ? me.team ?? null : null, totals: s.teams ? teamScores(s) : null,
     members: s.teams && s.phase === 'lobby' ? s.order.map((id) => ({ id, name: s.players[id].name, team: s.players[id].team ?? null })) : null,
   };

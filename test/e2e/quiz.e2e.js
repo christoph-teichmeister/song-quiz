@@ -86,6 +86,8 @@ test('quiz: Die leichten Fünf in teams, drawn and typed, revealed one by one an
       await waitText(p, /Eingeloggt/);
     }
     assert.equal(await tv.$('.draw'), null);
+    await a.click('[data-on=reveal]');
+    await waitText(a, /Trotzdem schließen/);
     await a.click('[data-on=reveal]'); // the host did not answer: locked now
     await waitText(tv, /Alle aufdecken/);
     assert.equal(await a.$('#text'), null);
@@ -100,12 +102,12 @@ test('quiz: Die leichten Fünf in teams, drawn and typed, revealed one by one an
     await until(() => tv.$('.solution'), 'solution', 12000);
     await tv.click('.acard:has-text("Ben") button');
     await waitText(b, /Richtig! \+100/);
-    await waitText(c, /Leider falsch/);
+    await waitText(c, /Warte auf die Auswertung/);
     await shot(tv, 'tv-revealed');
     await shot(b, 'phone-result');
     await shot(a, 'phone-host');
     await tv.click('.acard:has-text("Ben") button');
-    await waitText(b, /Leider falsch/);
+    await waitText(b, /Warte auf die Auswertung/);
     await tv.click('[data-on=lang]');
     await waitText(tv, /Next question/);
     await tv.click('[data-on=next]');
