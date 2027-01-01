@@ -21,17 +21,17 @@ const ctx = () => ({ bank, used: used(), now: Date.now() });
 
 let lastKey = '', taken = { dead: false }, howOpen = false;
 function publish() {
+  if (s.flagged) saveFlag(s.qs[s.i]);
   localStorage.qzState = JSON.stringify(s);
   if (s.qs.length) localStorage.qzUsed = JSON.stringify([...used().add(s.qs[s.i].text)]);
   room.publish(s.phase, s, view);
-  if (s.flagged) saveFlag(s.qs[s.i]);
   render();
 }
 // The rules only let a flag be created, so a question flagged again keeps the first entry.
-let savedFlag = '';
+// flagSaved lives in the saved state: a reload must not bring back a flag the admin has cleared.
 function saveFlag(q) {
-  if (savedFlag === q.text) return;
-  savedFlag = q.text;
+  if (s.flagSaved) return;
+  s.flagSaved = true;
   D.set(r(`quizFlags/${flagKey(q.text)}`), { text: q.text, answer: q.alts[0], ts: Date.now() }).catch(() => {});
 }
 function changed(ok) {

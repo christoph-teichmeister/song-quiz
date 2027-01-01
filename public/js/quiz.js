@@ -75,7 +75,7 @@ export function start(s, bank, now, used, rnd = Math.random) {
   ask(s, now);
   return true;
 }
-const clear = (s) => { s.ans = {}; s.shown = {}; s.cut = {}; s.open = {}; s.openAt = 0; s.flagged = false; };
+const clear = (s) => { s.ans = {}; s.shown = {}; s.cut = {}; s.open = {}; s.openAt = 0; s.flagged = s.flagSaved = false; };
 function ask(s, now) { s.phase = 'question'; clear(s); s.until = now + SECONDS * 1000; }
 const smaller = (s, pid) => { const n = (t) => s.order.filter((id) => id !== pid && s.players[id].team === t).length; return n('B') < n('A') ? 'B' : 'A'; };
 
