@@ -71,7 +71,7 @@ const TXT = {
     'dunno': '🤷 Kenne ich nicht', 'dunnoOn': '✓ Kenne ich nicht, du bist gesperrt (nochmal tippen = zurück)', 'tv.dunno': '{n} von {m} kennen den Song nicht', 'tv.voided': 'Niemand kannte ihn. Der Song zählt nicht, ein neuer kommt.', 'voidedP': 'Zählt nicht, gleich kommt ein neuer Song.', 'tv.lets': 'Los geht\'s!', 'cats.label': 'Welche Kategorien?', 'cats.hint': 'Mindestens eine bleibt aktiv.',
     // Wissensquiz
     'q.title': 'Wissensquiz', 'q.sub': 'Handy zücken, QR-Code scannen, mitraten', 'q.code': 'Code', 'q.nobodyYet': 'Noch niemand da', 'q.nQuestions': '{n} Fragen', 'q.allCats': 'Alle Themen',
-    'q.cat.g': 'Länder & Städte', 'q.cat.n': 'Natur & Körper', 'q.cat.z': 'Wissenschaft & Zahlen', 'q.cat.k': 'Kunst & Unterhaltung', 'q.cat.h': 'Geschichte', 'q.cat.a': 'Sport, Spiel & Alltag',
+    'q.cat.g': 'Länder & Städte', 'q.cat.n': 'Natur & Körper', 'q.cat.z': 'Wissenschaft & Zahlen', 'q.cat.k': 'Kunst & Literatur', 'q.cat.h': 'Geschichte', 'q.cat.a': 'Sport, Spiel & Alltag', 'q.cat.f': 'Filme & Serien', 'q.cat.m': 'Musik', 'q.cat.i': 'Internet & Popkultur', 'q.cat.e': 'Essen & Trinken', 'q.cat.c': 'Köln',
     'q.style.classic': 'Klassisch', 'q.style.five': 'Die leichten Fünf', 'q.style.mix': 'Zufall', 'q.solo': 'Jeder für sich', 'q.teams': 'Teams',
     'q.start': 'Los geht’s', 'q.startN': 'Los geht’s ({n} Fragen)', 'q.needTeams': 'Jedes Team braucht eine Person', 'q.gameOf': 'Frage {n} von {m}', 'q.points': '{n} Punkte',
     'q.reveal': 'Auflösen', 'q.closeAnswers': 'Antworten schließen', 'q.revealHost': '{label} (Spielleitung)', 'q.next': 'Nächste Frage', 'q.final': 'Endstand', 'q.newRound': 'Neue Runde',
@@ -147,7 +147,7 @@ const TXT = {
     'dunno': '🤷 I do not know it', 'dunnoOn': '✓ I do not know it, you are locked (tap again to undo)', 'tv.dunno': '{n} of {m} do not know the song', 'tv.voided': 'Nobody knew it. The song does not count, a new one follows.', 'voidedP': 'Does not count, a new song is coming.', 'tv.lets': 'Let\'s go!', 'cats.label': 'Which categories?', 'cats.hint': 'At least one stays on.',
     // Quiz
     'q.title': 'Quiz', 'q.sub': 'Grab your phone, scan the QR code, play along', 'q.code': 'Code', 'q.nobodyYet': 'Nobody here yet', 'q.nQuestions': '{n} questions', 'q.allCats': 'All topics',
-    'q.cat.g': 'Countries & cities', 'q.cat.n': 'Nature & body', 'q.cat.z': 'Science & numbers', 'q.cat.k': 'Arts & entertainment', 'q.cat.h': 'History', 'q.cat.a': 'Sport, games & everyday life',
+    'q.cat.g': 'Countries & cities', 'q.cat.n': 'Nature & body', 'q.cat.z': 'Science & numbers', 'q.cat.k': 'Art & literature', 'q.cat.h': 'History', 'q.cat.a': 'Sport, games & everyday life', 'q.cat.f': 'Films & series', 'q.cat.m': 'Music', 'q.cat.i': 'Internet & pop culture', 'q.cat.e': 'Food & drink', 'q.cat.c': 'Cologne',
     'q.style.classic': 'Classic', 'q.style.five': 'The Easy Five', 'q.style.mix': 'Random', 'q.solo': 'Everyone for themselves', 'q.teams': 'Teams',
     'q.start': 'Let’s go', 'q.startN': 'Let’s go ({n} questions)', 'q.needTeams': 'Each team needs a player', 'q.gameOf': 'Question {n} of {m}', 'q.points': '{n} points',
     'q.reveal': 'Reveal', 'q.closeAnswers': 'Close answers', 'q.revealHost': '{label} (host)', 'q.next': 'Next question', 'q.final': 'Final score', 'q.newRound': 'New round',

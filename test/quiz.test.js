@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { create, act, view, reveal, tick, matches, norm, pickQuestions, valueAt, bonus, isDrawing, flagKey, teamScores, timeUp, GRACE_MS, DRAW_MAX, OPEN_MS, SECONDS, LADDER } from '../public/js/quiz.js';
+import { create, act, view, reveal, tick, matches, norm, pickQuestions, valueAt, CATS, bonus, isDrawing, flagKey, teamScores, timeUp, GRACE_MS, DRAW_MAX, OPEN_MS, SECONDS, LADDER } from '../public/js/quiz.js';
 
 const bank = JSON.parse(readFileSync('public/quiz/questions.json', 'utf8'));
 
@@ -198,4 +198,21 @@ test('flag a question: any player, once, only while a question is on screen', ()
   send('a', { type: 'next' });
   assert.equal(s.flagged, false);
   assert.match(flagKey(s.qs[0].text), /^q[0-9a-f]{8}$/);
+});
+
+// "Die leichten Fünf" plays without options, and nothing of the answer may stand in the question
+test('question bank: no answer or part of it in the question, no "which of these", every category filled', () => {
+  const words = (t) => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+  const filler = new Set(['eine', 'einen', 'fuer']);
+  for (const [text, right, , , , alts, cat] of bank.flat()) {
+    const inQ = words(text);
+    for (const answer of [right, ...alts]) {
+      const given = words(answer).filter((w) => w.length >= 4 && !filler.has(w) && inQ.some((x) => x.includes(w) || (x.length >= 5 && w.includes(x))));
+      assert.deepEqual(given, [], `${text} => ${answer}`);
+      assert.ok(norm(answer).length < 4 || !norm(text).includes(norm(answer)), `${text} => ${answer}`);
+    }
+    assert.doesNotMatch(text, /welche[rsnm]? (dieser|der folgenden|davon)|folgende|welche aussage/i);
+    assert.ok(Object.hasOwn(CATS, cat), text);
+  }
+  for (const c of Object.keys(CATS)) for (const level of bank) assert.ok(level.filter((q) => q[6] === c).length >= 10, c);
 });

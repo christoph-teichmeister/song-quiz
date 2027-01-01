@@ -120,6 +120,6 @@ Charts now, 80s, 90s, 2000s, Christmas, movie/TV themes, intro-only, speed (play
 
 - Answer styles: Klassisch (speed bonus), "Die leichten Fünf" (type or draw, host reveals and ticks), Zufall (alternates). 30 s per question, optional teams. Drawings are SVG path strings (max 8000 chars), never written back to the views.
 - Host page `/quiz` (TV/laptop), phones `/quiz/play` (QR or 4-letter code). Own rooms `rooms/quiz-<CODE>`, same database rules, no `roomIndex` entry, song rooms untouched.
-- Logic `public/js/quiz.js` (pure), pages `quiz-tv.js` / `quiz-phone.js`, questions `public/quiz/questions.json` (easy / medium / hard: `[question, right, wrong, wrong, wrong, [other spellings]?]`).
+- Logic `public/js/quiz.js` (pure), pages `quiz-tv.js` / `quiz-phone.js`, questions `public/quiz/questions.json` (easy / medium / hard: `[question, right, wrong, wrong, wrong, [other spellings], topic]`), self-written; one source per answer in `scripts/quiz-sources.json`.
 - Phones type an answer (double points) or open the four choices; one 50:50 joker per game; the first player and the host page can reveal, accept near misses and go on.
 - `/quiz?new` starts over with a new room code.
