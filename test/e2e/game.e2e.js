@@ -592,13 +592,13 @@ test('flag a song: one tap on the TV, the host phone shows it, admin lists, edit
   const { tv, ph } = await startGame(world);
   await ready(ph);
   await playing(ph);
-  await btn(ph.Anna, /Song zu checken/).waitFor();
-  assert.equal(await btn(ph.Ben, /Song zu checken/).count(), 0, 'host only');
+  await btn(ph.Anna, /Stimmt was nicht mit dem Song/).waitFor();
+  assert.equal(await btn(ph.Ben, /Stimmt was nicht mit dem Song/).count(), 0, 'host only');
   await tv.click('#flagb');
   const flags = await until(() => world.store.get('flags'), 'flag stored');
   const [id, f] = Object.entries(flags)[0];
   assert.ok(f.title && f.list && f.ts);
-  await btn(ph.Anna, /Zum Checken markiert/).waitFor();
+  await btn(ph.Anna, /✓ Gemeldet/).waitFor();
   const ad = await world.open('/a-f70125a18f9a77e558c8');
   await btn(ad, /Flagged/).click();
   await btn(ad, 'Edit start or video').click();
