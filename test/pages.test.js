@@ -13,6 +13,12 @@ for (const f of readdirSync('public/js')) {
     assert.equal(r.status, 0, r.stderr);
   });
 }
+for (const page of ['index', 'songraten', 'play', 'quiz/index', 'quiz/play', 'party/index', 'party/play']) {
+  test(`${page}.html opens as a full screen app`, () => {
+    const s = readFileSync(`public/${page}.html`, 'utf8');
+    for (const tag of ['rel=manifest href=/manifest.webmanifest', 'name=theme-color', 'name=mobile-web-app-capable', 'viewport-fit=cover']) assert.ok(s.includes(tag), tag);
+  });
+}
 for (const page of ['sim', 'brandbook']) {
   test(`${page}.html inline script parses`, () => {
     const m = readFileSync(`public/${page}.html`, 'utf8').match(/<script(?: type=module)?>([\s\S]*?)<\/script>/);
