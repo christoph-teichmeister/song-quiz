@@ -7,6 +7,11 @@ test('hub: lists the three games; a TV in the middle of a game goes back to Song
   try {
     const p = await w.open('/');
     await waitText(p, /Teichmeisters Quiz[\s\S]*Songraten[\s\S]*Wissensquiz[\s\S]*Party Games/);
+    for (const [href, text] of [['/play', /Dein Name|Your name|Songraten/], ['/quiz/play', /Code vom Bildschirm|Wissensquiz/], ['/party/play', /Party Games/]]) {
+      await p.click(`.join a[href="${href}"]`);
+      await waitText(p, text);
+      await p.goto(srv.url + '/');
+    }
     await p.evaluate(() => { localStorage.sqState = JSON.stringify({ lastActivity: Date.now() }); });
     await p.goto(srv.url + '/?hub');
     await waitText(p, /Was spielen wir/);
