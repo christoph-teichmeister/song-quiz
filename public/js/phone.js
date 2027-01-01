@@ -288,7 +288,7 @@ function game() {
     const sec = (ms) => (ms == null ? '–' : (ms / 1000).toFixed(1) + ' s');
     body = `${hdr}<h1>${w} ${draw ? '🤝' : '🎉'}</h1><div class=card><b class=A>${t('team')} A</b> ${S.teams.A.score} · <b class=B>${t('team')} B</b> ${S.teams.B.score}</div>` + (me2 ? `<div class=label>${t('yourGame')}</div>${aw.length ? `<div class=chips>${aw.map((c) => `<span class=chip>${t('aw.' + c)}</span>`).join('')}</div>` : ''}
       <div class=stat-grid><div><b>${me2.pts}</b><span>${t('points')}</span></div><div><b>${me2.buzzes}</b><span>${t('buzzes')}</span></div><div><b>${me2.right}</b><span>${t('right')}</span></div><div><b>${me2.wrong}</b><span>${t('wrong')}</span></div><div><b>${sec(me2.avgMs)}</b><span>${t('avgBuzz')}</span></div><div><b>${sec(me2.bestMs)}</b><span>${t('fastest')}</span></div></div>` : `<p class=hint>${t('noStats')}</p>`);
-    const standalone = matchMedia('(display-mode: standalone)').matches;
+    const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
     body += user ? `<p class=hint>${t('saved')}</p>` : `<div class=card><b>${t('liked')}</b><p style="margin:.4em 0 .8em;color:var(--mute)">${t('likedP')}</p><div class=stack>${standalone ? '' : `<button class="btn ghost" onclick="installApp()">${t('install')}</button>`}<button class=btn onclick="openSheet('account')">${t('createFree')}</button></div>${installHint ? `<p class=hint>${esc(installHint)}</p>` : ''}</div>`;
     body += `<div class=stack><button class="btn ghost" onclick="leave(${!!user})">${user ? t('toProfile') : t('toStart')}</button></div>`;
     if (S.host) sticky = `<button class=btn onclick="act({type:'again'})">${t('again')}</button>`;

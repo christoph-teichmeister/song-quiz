@@ -259,3 +259,16 @@ body.idlepage .home{left:auto;right:100px} /* next to the language switch, clear
 @media(max-width:700px){.qz .home{position:static;display:inline-block}}
 .flagb{position:fixed;right:2vw;bottom:1.5vh;z-index:8;background:#0008;border:1px solid #ffffff22;border-radius:99px;padding:.6em 1em;font:600 max(1.2vw,14px) var(--body)}
 .flagb:disabled{color:var(--mute);cursor:default}.flagb[hidden]{display:none}
+
+/* installed app runs full screen (viewport-fit=cover): keep content clear of the display cutout */
+.app{padding-top:calc(20px + env(safe-area-inset-top,0px))}
+.tv{padding:max(3vw,env(safe-area-inset-top,0px)) max(3vw,env(safe-area-inset-right,0px)) max(3vw,env(safe-area-inset-bottom,0px)) max(3vw,env(safe-area-inset-left,0px))}
+body.idlepage .idle{padding:env(safe-area-inset-top,0px) max(4vw,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(4vw,env(safe-area-inset-left,0px))}
+.hub{padding:calc(24px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.lang{top:calc(14px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px))}
+.home{top:calc(14px + env(safe-area-inset-top,0px));left:calc(14px + env(safe-area-inset-left,0px))}
+.offline{padding-top:calc(8px + env(safe-area-inset-top,0px))}
+#prog{padding-top:calc(1.2vh + env(safe-area-inset-top,0px))}
+.teamfix{top:env(safe-area-inset-top,0px)}
+#np{left:calc(2vw + env(safe-area-inset-left,0px))}
+.flagb{right:calc(2vw + env(safe-area-inset-right,0px))}
