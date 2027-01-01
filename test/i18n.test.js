@@ -21,7 +21,7 @@ test('every t(\'key\') used in the pages exists', () => {
 test('dynamic key families are complete', () => {
   const need = ['normal', 'intro', 'speed'].flatMap((k) => ['m.' + k, 'm.' + k + '.t']).concat(
     ['teams', 'listen', 'say', 'judge', 'wrong', 'win', 'intro', 'speed'].flatMap((k) => ['r.' + k, 'r.' + k + '.t']),
-    ['g', 'n', 'z', 'k', 'h', 'a'].map((c) => 'q.cat.' + c), ['classic', 'five', 'mix'].map((c) => 'q.style.' + c),
+    ['g', 'n', 'z', 'k', 'h', 'a', 'f', 'm', 'i', 'e', 'c'].map((c) => 'q.cat.' + c), ['classic', 'five', 'mix'].map((c) => 'q.style.' + c),
     ['style', 'classic', 'bonus', 'five', 'time', 'teams'].flatMap((k) => ['q.r.' + k, 'q.r.' + k + '.t']),
     ['pts', 'fast', 'sharp'].map((c) => 'aw.' + c), ['win', 'loss', 'draw']);
   assert.deepEqual(need.filter((k) => !de.has(k)), []);

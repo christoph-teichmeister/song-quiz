@@ -10,7 +10,7 @@ export const isDrawing = (d) => typeof d === 'string' && d.length <= DRAW_MAX &&
 // speed bonus (classic only): up to half the points on top, falling evenly to nothing when the time is up
 export const bonus = (pts, left) => Math.round((pts * left) / (2 * SECONDS * 10)) * 10;
 export const LENGTHS = [10, 15, 20];
-export const CATS = { g: 'Länder & Städte', n: 'Natur & Körper', z: 'Wissenschaft & Zahlen', k: 'Kunst & Unterhaltung', h: 'Geschichte', a: 'Sport, Spiel & Alltag' };
+export const CATS = { g: 'Länder & Städte', n: 'Natur & Körper', z: 'Wissenschaft & Zahlen', k: 'Kunst & Literatur', h: 'Geschichte', a: 'Sport, Spiel & Alltag', f: 'Filme & Serien', m: 'Musik', i: 'Internet & Popkultur', e: 'Essen & Trinken', c: 'Köln' };
 
 export const norm = (s) => String(s ?? '').toLowerCase()
   .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
