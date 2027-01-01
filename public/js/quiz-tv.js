@@ -2,7 +2,7 @@
 import { ORIGIN, HOST } from './origin.js';
 import { qrSvg } from './qr.js';
 import { t } from './i18n.js';
-import { create, act, start, reveal, next, accept, open, openAll, tick, allOpen, toLobby, toggleCat, canStart, setStyle, setTeams, view, ranking, teamScores, allAnswered, flag, flagKey, SECONDS, LENGTHS } from './quiz.js';
+import { create, act, start, reveal, next, accept, open, openAll, tick, allOpen, toLobby, toggleCat, canStart, setStyle, setTeams, view, ranking, teamScores, allAnswered, flag, flagKey, timeUp, SECONDS, LENGTHS } from './quiz.js';
 import { $, esc, hostRoom } from './room.js';
 import { D, r } from './db.js';
 import { num, langPill, toggleLang, offlineText, drawing, cats, pickers, rules } from './quiz-ui.js';
@@ -133,6 +133,6 @@ taken = await room.run((m) => changed(act(s, m.pid, m, ctx())), t('q.otherTab'))
 publish();
 setInterval(() => {
   if (taken.dead) return;
-  if (s.phase === 'question' && Date.now() >= s.until) changed(reveal(s));
+  changed(timeUp(s, Date.now()));
   if (s.openAt) { if (tick(s, Date.now())) publish(); else render(); } // the countdown number
 }, 250);

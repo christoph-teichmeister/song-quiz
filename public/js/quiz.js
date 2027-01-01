@@ -3,6 +3,7 @@ import { canJoin } from './game.js';
 export const LADDER = [100, 200, 300, 500, 1000, 2000, 3000, 4000, 5000, 7500, 10000, 15000, 20000, 30000, 50000];
 export const SECONDS = 30; // time to answer
 export const STYLES = ['classic', 'five', 'mix']; // five = "Die leichten Fünf": no options, type or draw
+export const GRACE_MS = 2000; // after time up: how long the phones have to send what is still unsent
 export const OPEN_MS = 3000; // countdown before all answers open at once
 export const DRAW_MAX = 8000; // characters of a drawing's SVG path, kept small for the database
 // only absolute moves and lines in a 320x240 box: the TV puts this into its markup
@@ -34,7 +35,7 @@ export function matches(text, answers) {
 
 const shuffle = (a, rnd) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
 
-export const create = () => ({ phase: 'lobby', players: {}, order: [], hostId: null, length: 15, style: 'classic', teams: false, cats: [], qs: [], i: 0, ans: {}, shown: {}, cut: {}, open: {}, openAt: 0, until: 0 });
+export const create = () => ({ phase: 'lobby', players: {}, order: [], hostId: null, length: 15, style: 'classic', teams: false, cats: [], qs: [], i: 0, ans: {}, shown: {}, cut: {}, open: {}, openAt: 0, closeAt: 0, until: 0 });
 
 export const valueAt = (i, n) => LADDER[n < 2 ? 0 : Math.round((i * (LADDER.length - 1)) / (n - 1))];
 
@@ -75,11 +76,19 @@ export function start(s, bank, now, used, rnd = Math.random) {
   ask(s, now);
   return true;
 }
-const clear = (s) => { s.ans = {}; s.shown = {}; s.cut = {}; s.open = {}; s.openAt = 0; s.flagged = s.flagSaved = false; };
+const clear = (s) => { s.ans = {}; s.shown = {}; s.cut = {}; s.open = {}; s.openAt = s.closeAt = 0; s.flagged = s.flagSaved = false; };
 function ask(s, now) { s.phase = 'question'; clear(s); s.until = now + SECONDS * 1000; }
 const smaller = (s, pid) => { const n = (t) => s.order.filter((id) => id !== pid && s.players[id].team === t).length; return n('B') < n('A') ? 'B' : 'A'; };
 
 export const allAnswered = (s) => s.order.every((id) => s.ans[id]);
+
+// The host page calls this while a question runs. Time up first tells the phones (view.closing), the reveal
+// follows after GRACE_MS. The phones do not go by their own clock for this.
+export function timeUp(s, now) {
+  if (s.phase !== 'question' || now < s.until) return false;
+  if (!s.closeAt) { s.closeAt = now + GRACE_MS; return true; }
+  return now >= s.closeAt && reveal(s);
+}
 
 export function reveal(s) {
   if (s.phase !== 'question') return false;
@@ -227,7 +236,7 @@ export function view(s, pid) {
   const q = s.qs[s.i];
   if (!q || s.phase === 'lobby' || s.phase === 'end') return v;
   const a = s.ans[pid];
-  Object.assign(v, { text: q.text, value: q.value, flagged: !!s.flagged, five: !!q.five, shown: !!s.shown[pid], cut: s.cut[pid] || [] });
+  Object.assign(v, { closing: s.phase === 'question' && !!s.closeAt, text: q.text, value: q.value, flagged: !!s.flagged, five: !!q.five, shown: !!s.shown[pid], cut: s.cut[pid] || [] });
   if (!q.five && (s.shown[pid] || s.phase === 'reveal')) v.options = q.options;
   if (a) v.answer = a.draw ? { ...a, draw: true } : a; // the drawing itself never goes back into the database
   if (q.five) {
