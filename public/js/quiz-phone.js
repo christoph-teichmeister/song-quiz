@@ -68,7 +68,7 @@ function render() {
     const left = Math.max(0, Math.min(SECONDS, (v.until - Date.now()) / 1000)); // needs roughly right clocks on both devices; only the bar
     h = `${head()}<div class=hdr><span>${t('q.gameOf', { n: v.i + 1, m: v.n })}</span><span>${t('q.points', { n: num(v.value) })}</span></div>
       ${q ? `<div class=cdp><div><i style="animation-duration:${SECONDS}s;animation-delay:-${SECONDS - left}s"></i></div></div>` : ''}
-      <div class=qtext>${esc(v.text)}</div>${v.five ? fiveBody(q) : classicBody(q)}${q && v.host ? button(sure === drawnFor && !v.answer ? t('q.sureClose') : t('q.revealHost', { label: t(v.five ? 'q.closeAnswers' : 'q.reveal') }), 'reveal', 'ghost') : ''}`;
+      <div class=qtext>${esc(v.text)}</div>${v.five ? fiveBody(q) : classicBody(q)}${q && v.host ? button(sure === drawnFor && !v.answer ? t('q.sureClose') : t('q.revealHost', { label: t(v.five ? 'q.closeAnswers' : 'q.reveal') }), 'reveal', 'ghost') : ''}<button class="btn ghost" data-on=flag ${v.flagged ? 'disabled' : ''}>${t(v.flagged ? 'flagged' : 'q.flag')}</button>`;
   }
   const key = h.replace(/animation-delay:[^"]*/, '');
   if (key === lastKey) return;

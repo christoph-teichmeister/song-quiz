@@ -75,7 +75,7 @@ export function start(s, bank, now, used, rnd = Math.random) {
   ask(s, now);
   return true;
 }
-const clear = (s) => { s.ans = {}; s.shown = {}; s.cut = {}; s.open = {}; s.openAt = 0; };
+const clear = (s) => { s.ans = {}; s.shown = {}; s.cut = {}; s.open = {}; s.openAt = 0; s.flagged = false; };
 function ask(s, now) { s.phase = 'question'; clear(s); s.until = now + SECONDS * 1000; }
 const smaller = (s, pid) => { const n = (t) => s.order.filter((id) => id !== pid && s.players[id].team === t).length; return n('B') < n('A') ? 'B' : 'A'; };
 
@@ -97,6 +97,14 @@ function judge(s, id, ok) {
   p.right += (ok ? 1 : 0) - (a.ok ? 1 : 0);
   a.ok = ok; a.pts = pts;
 }
+// "check this question later": any player, once per question; the host page stores it for the admin page
+export function flag(s) {
+  if (s.flagged || (s.phase !== 'question' && s.phase !== 'reveal')) return false;
+  s.flagged = true;
+  return true;
+}
+// database key for a question: the text itself may hold characters a key must not (FNV-1a)
+export const flagKey = (text) => 'q' + [...text].reduce((h, c) => Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0, 2166136261).toString(16).padStart(8, '0');
 // five: answers open one by one (host taps a name) or all at once after a countdown
 export const allOpen = (s) => Object.keys(s.ans).every((id) => s.open[id]);
 export function open(s, who) {
@@ -177,6 +185,7 @@ export function act(s, pid, m, ctx) {
   if (host && m.type === 'open') return open(s, m.who);
   if (host && m.type === 'openall') return openAll(s, ctx.now);
   if (host && m.type === 'next') return next(s, ctx.now);
+  if (m.type === 'flag') return flag(s);
   if (s.phase !== 'question' || s.ans[pid]) return false;
   const q = s.qs[s.i];
   const text = String(m.text || '').trim().slice(0, 60);
@@ -218,7 +227,7 @@ export function view(s, pid) {
   const q = s.qs[s.i];
   if (!q || s.phase === 'lobby' || s.phase === 'end') return v;
   const a = s.ans[pid];
-  Object.assign(v, { text: q.text, value: q.value, five: !!q.five, shown: !!s.shown[pid], cut: s.cut[pid] || [] });
+  Object.assign(v, { text: q.text, value: q.value, flagged: !!s.flagged, five: !!q.five, shown: !!s.shown[pid], cut: s.cut[pid] || [] });
   if (!q.five && (s.shown[pid] || s.phase === 'reveal')) v.options = q.options;
   if (a) v.answer = a.draw ? { ...a, draw: true } : a; // the drawing itself never goes back into the database
   if (q.five) {

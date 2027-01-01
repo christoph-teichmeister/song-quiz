@@ -21,6 +21,17 @@ test('quiz: two phones join, answer by choice and by typing, host accepts, next 
     await a.click('[data-on=start]');
     await waitText(tv, /Frage 1 von 10/);
     const right = () => tv.evaluate(() => { const s = JSON.parse(localStorage.qzState); return s.qs[s.i].right; });
+    await b.click('[data-on=flag]'); // any player may report the question
+    await waitText(a, /✓ Gemeldet/);
+    const flagged = await until(() => w.store.get('quizFlags'), 'flag stored');
+    assert.ok(Object.values(flagged)[0].text && Object.values(flagged)[0].answer);
+    await a.evaluate(() => { localStorage.fakeAdmin = '1'; });
+    const ad = await w.open('/a-f70125a18f9a77e558c8');
+    await ad.click('button:has-text("Flagged")');
+    await waitText(ad, /Quiz question/);
+    await ad.click('button[onclick^=clearQuizFlag]');
+    await until(() => !w.store.get('quizFlags'), 'flag cleared');
+    await a.evaluate(() => { delete localStorage.fakeAdmin; });
     await a.click('[data-on=options]');
     await a.click('[data-on=joker]');
     await until(async () => (await a.$$('.opt.cut')).length === 2, 'joker');

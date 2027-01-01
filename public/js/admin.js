@@ -72,16 +72,19 @@ window.addSongs = async (list) => { // one line per song: a YouTube link, option
   dr.bulk = ''; lastHtml = ''; render();
 };
 window.preview = (i) => go(() => { prev = prev === i ? null : i; });
-let flags = {}, flagsOn = false; // songs the host marked during a game, readable by the admin only
+let flags = {}, quizFlags = {}, flagsOn = false; // songs and quiz questions marked during a game, readable by the admin only
+window.clearQuizFlag = (key) => guard(() => D.remove(r(`quizFlags/${key}`)), 'Flag cleared');
 window.clearFlag = (id) => guard(() => D.remove(r(`flags/${id}`)), 'Flag cleared');
 window.fixSong = (list, id) => go(() => { const i = songsOf(list).findIndex((s) => s.id === id); tab = 'lists'; sel = list; filterV = ''; editing = prev = i < 0 ? null : i; if (i < 0) { msg = 'That song is not in the list any more.'; msgAt = Date.now(); undoFn = null; } });
 const flagsView = (M) => Object.entries(flags).sort(([, a], [, b]) => b.ts - a.ts).map(([id, f]) => `<div class=card><div class=answer>${esc(f.title)}<small>${esc(f.artist || 'no artist')} · ${esc(M.catalog.find((c) => c.id === f.list)?.name || f.list)}</small></div>
   <div class=row style="margin-top:10px"><a class=sb href="https://youtu.be/${esc(id)}" target=_blank rel=noopener>Video</a><button class="sb primary" data-list="${esc(f.list)}" data-id="${esc(id)}" onclick="fixSong(this.dataset.list, this.dataset.id)">Edit start or video</button><button class=sb data-id="${esc(id)}" onclick="clearFlag(this.dataset.id)">Clear flag</button></div></div>`).join('') || '<div class=card><p class=hint style="margin:0">No song is flagged.</p></div>';
+const quizFlagsView = () => Object.entries(quizFlags).sort(([, a], [, b]) => b.ts - a.ts).map(([key, f]) => `<div class=card><div class=answer>${esc(f.text)}<small>Quiz question · answer: ${esc(f.answer)}</small></div>
+  <div class=row style="margin-top:10px"><button class=sb data-id="${esc(key)}" onclick="clearQuizFlag(this.dataset.id)">Clear flag</button></div></div>`).join('') || '<div class=card><p class=hint style="margin:0">No quiz question is flagged.</p></div>';
 let xmasOn = false;
 D.onValue(r('config/xmas'), (sn) => { xmasOn = !!sn.val(); lastHtml = ''; render(); });
 window.setXmas = (on) => guard(() => D.set(r('config/xmas'), !!on), on ? 'Christmas effects on 🎄' : 'Christmas effects off');
 let isAdmin = null; // null = checking; adminCheck is readable only by the admin user id (database rules), so no id sits in this file
-onUser((u) => { user = u; isAdmin = null; lastHtml = ''; render(); if (u) D.get(r('adminCheck')).then(() => { isAdmin = true; if (!flagsOn) { flagsOn = true; D.onValue(r('flags'), (sn) => { flags = sn.val() || {}; render(); }); } lastHtml = ''; render(); }, () => { isAdmin = false; lastHtml = ''; render(); }); });
+onUser((u) => { user = u; isAdmin = null; lastHtml = ''; render(); if (u) D.get(r('adminCheck')).then(() => { isAdmin = true; if (!flagsOn) { flagsOn = true; D.onValue(r('flags'), (sn) => { flags = sn.val() || {}; render(); }); D.onValue(r('quizFlags'), (sn) => { quizFlags = sn.val() || {}; render(); }); } lastHtml = ''; render(); }, () => { isAdmin = false; lastHtml = ''; render(); }); });
 window.setEmail = (v) => { emailV = v; }; window.setPw = (v) => { pwV = v; };
 window.doGoogle = async () => { try { await google(); } catch (e) { authMsg = authError(e); render(); } };
 window.doSignIn = async () => { try { await signIn(emailV.trim(), pwV); } catch (e) { authMsg = authError(e); render(); } };
@@ -140,9 +143,9 @@ function render() {
   }
   const rl = Object.entries(rooms).sort(([a], [b]) => a.localeCompare(b)), live = rl.filter(([, o]) => o.seenAt && Date.now() - o.seenAt < 4000).length, M = merged();
   const toastOn = msg && Date.now() - msgAt < 6000;
-  const html = `<header class=top><h1>Teichmeisters Quiz Admin</h1><nav class=tabs><button class="${tab === 'lists' ? 'on' : ''}" onclick="setTab('lists')">Playlists</button><button class="${tab === 'flags' ? 'on' : ''}" onclick="setTab('flags')">Flagged${Object.keys(flags).length ? ` <span class=badge>${Object.keys(flags).length}</span>` : ''}</button><button class="${tab === 'rooms' ? 'on' : ''}" onclick="setTab('rooms')">Rooms${live ? ` <span class=badge>${live}</span>` : ''}</button><button class="${tab === 'config' ? 'on' : ''}" onclick="setTab('config')">Config</button></nav>
+  const html = `<header class=top><h1>Teichmeisters Quiz Admin</h1><nav class=tabs><button class="${tab === 'lists' ? 'on' : ''}" onclick="setTab('lists')">Playlists</button><button class="${tab === 'flags' ? 'on' : ''}" onclick="setTab('flags')">Flagged${Object.keys(flags).length + Object.keys(quizFlags).length ? ` <span class=badge>${Object.keys(flags).length + Object.keys(quizFlags).length}</span>` : ''}</button><button class="${tab === 'rooms' ? 'on' : ''}" onclick="setTab('rooms')">Rooms${live ? ` <span class=badge>${live}</span>` : ''}</button><button class="${tab === 'config' ? 'on' : ''}" onclick="setTab('config')">Config</button></nav>
     <details class=acct><summary>${esc(user.email || user.displayName || 'Account')}</summary><div class=card><button class=sb onclick="doSignOut()">Sign out</button></div></details></header>
-    ${tab === 'lists' ? listsView(M) : tab === 'config' ? configView() : tab === 'flags' ? `<div class=grid>${flagsView(M)}</div>` : `<div class=grid>${rl.map(roomCard).join('') || '<div class=card><p class=hint style="margin:0">No room has been opened yet.</p></div>'}</div>`}
+    ${tab === 'lists' ? listsView(M) : tab === 'config' ? configView() : tab === 'flags' ? `<div class=grid>${flagsView(M)}</div><div class=grid>${quizFlagsView()}</div>` : `<div class=grid>${rl.map(roomCard).join('') || '<div class=card><p class=hint style="margin:0">No room has been opened yet.</p></div>'}</div>`}
     ${toastOn ? `<div class=toast><span>${esc(msg)}</span>${undoFn ? '<button onclick="undo()">Undo</button>' : ''}</div>` : ''}`;
   if (html !== lastHtml) { lastHtml = html; $('main').innerHTML = html; }
 }

@@ -46,3 +46,5 @@
 .qz .countdown{font:800 max(10vw,80px)/1 var(--display);color:var(--hot);margin:2vh 0}
 .qz .solution{font:800 max(3vw,24px) var(--display);color:var(--ok);margin:2vh 0}
 .app.qz .draw{max-width:240px;margin:0 auto}
+.qz .qflag{background:none;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:.6em 1em;min-height:44px;margin:2vh auto;display:block;font:600 max(1.1vw,14px) var(--body);cursor:pointer}
+.qz .qflag:disabled{cursor:default}

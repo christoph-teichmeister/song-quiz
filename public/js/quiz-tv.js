@@ -2,8 +2,9 @@
 import { ORIGIN, HOST } from './origin.js';
 import { qrSvg } from './qr.js';
 import { t } from './i18n.js';
-import { create, act, start, reveal, next, accept, open, openAll, tick, allOpen, toLobby, toggleCat, canStart, setStyle, setTeams, view, ranking, teamScores, allAnswered, SECONDS, LENGTHS } from './quiz.js';
+import { create, act, start, reveal, next, accept, open, openAll, tick, allOpen, toLobby, toggleCat, canStart, setStyle, setTeams, view, ranking, teamScores, allAnswered, flag, flagKey, SECONDS, LENGTHS } from './quiz.js';
 import { $, esc, hostRoom } from './room.js';
+import { D, r } from './db.js';
 import { num, langPill, toggleLang, offlineText, drawing, cats, pickers, rules } from './quiz-ui.js';
 
 const fresh = new URLSearchParams(location.search).has('new');
@@ -23,7 +24,15 @@ function publish() {
   localStorage.qzState = JSON.stringify(s);
   if (s.qs.length) localStorage.qzUsed = JSON.stringify([...used().add(s.qs[s.i].text)]);
   room.publish(s.phase, s, view);
+  if (s.flagged) saveFlag(s.qs[s.i]);
   render();
+}
+// The rules only let a flag be created, so a question flagged again keeps the first entry.
+let savedFlag = '';
+function saveFlag(q) {
+  if (savedFlag === q.text) return;
+  savedFlag = q.text;
+  D.set(r(`quizFlags/${flagKey(q.text)}`), { text: q.text, answer: q.alts[0], ts: Date.now() }).catch(() => {});
 }
 function changed(ok) {
   if (!ok) return;
@@ -93,6 +102,7 @@ function render() {
       ${nextBtn()}
       ${board()}`;
   } else h = `<h1>${winner()}</h1>${board()}${btn(t('q.newRound'), 'lobby')}`;
+  if (s.phase === 'question' || s.phase === 'reveal') h += `<button class=qflag data-on=flag ${s.flagged ? 'disabled' : ''}>${t(s.flagged ? 'flagged' : 'q.flag')}</button>`;
   h = langPill() + h;
   const key = h.replace(/animation-delay:[^"]*/, '');
   if (key !== lastKey) { lastKey = key; $('main').innerHTML = h; } // unchanged screens keep their countdown running
@@ -102,6 +112,7 @@ $('main').addEventListener('click', (e) => {
   const on = e.target.closest('[data-on]')?.dataset.on;
   if (!on) return;
   const [k, v] = on.split(':');
+  if (k === 'flag') changed(flag(s));
   if (k === 'lang') { toggleLang(); render(); }
   if (k === 'style') changed(setStyle(s, v));
   if (k === 'teams') changed(setTeams(s, v === '1'));
