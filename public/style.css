@@ -253,6 +253,8 @@ body.idlepage .idle{height:100dvh;min-height:0;padding-bottom:0}
 .hub a{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:130px;padding:20px;border-radius:20px;background:var(--card);border:3px solid var(--line);color:inherit;text-decoration:none}
 .hub a:hover,.hub a:focus-visible{border-color:var(--hot)}
 .hub a b{font:800 1.6rem var(--display)}.hub a span{color:var(--mute)}
+.hub .join{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:8px 0 0}
+.hub .join a{min-height:44px;padding:0 16px;border-radius:99px;font-weight:600;color:inherit}
 .home{position:fixed;top:14px;left:14px;z-index:60;color:var(--mute);text-decoration:none;font:600 .85rem/1 var(--body);background:#14111ccc;border:1px solid #ffffff22;border-radius:99px;padding:8px 12px}
 .app .home{position:static;align-self:flex-start}
 body.idlepage .home{left:auto;right:100px} /* next to the language switch, clear of the disc */
