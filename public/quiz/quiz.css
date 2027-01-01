@@ -27,3 +27,22 @@
 .qz .cats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:1vh auto;max-width:720px}
 .qz .cats button{background:var(--card);border:2px solid var(--line);border-radius:99px;padding:8px 14px;min-height:44px}
 .qz .cats button.on{border-color:var(--hot);background:#ff4f8b26}
+.qz .langpill{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));z-index:60;border:1px solid #ffffff22;background:#14111ccc;color:var(--mute);border-radius:99px;padding:6px 12px;font:600 .85rem/1 var(--body)}
+.app.qz .langpill{position:static;align-self:center}
+.qz .chip .tm{font-weight:800}.qz .names .chip.in .tm{color:inherit}
+.qz .tcol{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:6px;min-width:10em;max-width:20em}.qz .tcol>b{width:100%}
+.qz .totals{display:flex;justify-content:center;gap:24px}
+.qz .how{margin:1vh auto;width:100%}.qz .how summary{cursor:pointer;color:var(--mute);min-height:44px;line-height:44px;text-align:center}
+.qz canvas#pad{display:block;width:100%;aspect-ratio:4/3;background:#fff;border-radius:16px;touch-action:none;user-select:none;-webkit-user-select:none}
+.qz .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qz svg.draw{display:block;width:100%;aspect-ratio:4/3;background:#fff;border-radius:12px}
+.qz svg.draw path{fill:none;stroke:#14111c;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.qz .acards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:1.2vw;margin:2vh 0}
+.qz .acard{display:flex;flex-direction:column;gap:8px;justify-content:space-between;min-width:0;background:var(--card);border:3px solid var(--line);border-radius:16px;padding:12px;font:600 max(1.5vw,16px) var(--body);color:inherit}
+.qz .acard.closed{cursor:pointer;min-height:10em}.qz .acard.closed span{font:800 3em var(--display);color:var(--hot2)}
+.qz .acard.none{opacity:.45}.qz .acard.right{border-color:var(--ok);background:#5ee6a026}
+.qz .acard .atext{font:800 max(2.2vw,20px)/1.2 var(--display);overflow-wrap:anywhere;margin:auto 0}
+.qz .acard button{min-height:44px}
+.qz .countdown{font:800 max(10vw,80px)/1 var(--display);color:var(--hot);margin:2vh 0}
+.qz .solution{font:800 max(3vw,24px) var(--display);color:var(--ok);margin:2vh 0}
+.app.qz .draw{max-width:240px;margin:0 auto}

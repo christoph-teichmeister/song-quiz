@@ -7,3 +7,6 @@ const rule = (icon, k, kk = k) => ({ icon, key: k, color: COLOR[k], title: t('r.
 export const RULES = (special) => [rule('👥', 'teams'), rule('🎵', 'listen'), rule('🗣️', 'say', special ? 'sayName' : 'say'), rule('⚖️', 'judge'), rule('🚫', 'wrong'), rule('🏆', 'win')];
 export const MODE_RULE = (mode) => ({ intro: rule('⏱️', 'intro'), speed: rule('⚡', 'speed') }[mode] || null);
 export const rulesFor = (mode, special) => [...RULES(special), ...(MODE_RULE(mode) ? [MODE_RULE(mode)] : [])];
+
+// Wissensquiz cards (texts q.r.*), shown in its lobby on the TV and the phone.
+export const QUIZ_RULES = () => [['🎛️', 'style'], ['🔤', 'classic'], ['⚡', 'bonus'], ['✍️', 'five'], ['⏱️', 'time'], ['👥', 'teams']].map(([icon, k]) => ({ icon, title: t('q.r.' + k), text: t(`q.r.${k}.t`) }));

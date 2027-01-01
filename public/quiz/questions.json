@@ -75,7 +75,7 @@
 ["In welcher Stadt steht das Brandenburger Tor?", "Berlin", "Hamburg", "München", "Potsdam", [], "g"],
 ["Wie viele Bundesländer hat Deutschland?", "16", "14", "15", "18", ["sechzehn"], "g"],
 ["Welcher Fluss fließt durch London?", "Themse", "Seine", "Tiber", "Mersey", [], "g"],
-["Welcher dieser Flüsse, die in die Nordsee münden, ist der längste?", "Rhein", "Elbe", "Weser", "Ems", [], "g"],
+["Welcher Fluss, der in die Nordsee mündet, ist der längste?", "Rhein", "Elbe", "Weser", "Ems", [], "g"],
 ["Aus welcher Stadt stammten die Beatles?", "Liverpool", "Manchester", "London", "Birmingham", [], "k"],
 ["Welches Element hat die Ordnungszahl 1?", "Wasserstoff", "Helium", "Sauerstoff", "Kohlenstoff", [], "z"],
 ["Welche Zahl ist die kleinste Primzahl?", "2", "1", "3", "0", ["zwei"], "z"],
