@@ -139,7 +139,7 @@ export function toggleCat(s, c) {
 
 // An action from a phone. Returns true when the state changed. `ctx` = { bank, used, now }.
 export function act(s, pid, m, ctx) {
-  if (!/^[\w-]{1,40}$/.test(pid) || !m) return false; // ids end up in the markup of the TV and the host phone
+  if (typeof pid !== 'string' || !/^[\w-]{1,40}$/.test(pid) || !m) return false; // ids end up in the markup of the TV and the host phone
   if (m.type === 'join') {
     const name = String(m.name || '').trim().slice(0, 20);
     if (!name) return false;

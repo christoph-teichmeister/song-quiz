@@ -166,5 +166,6 @@ test('teams: one player is not enough', () => {
 test('ids that could carry markup are refused', () => {
   const { s, ctx } = table(1);
   assert.equal(act(s, 'x"><img>', { type: 'join', name: 'Eve' }, ctx), false);
+  assert.equal(act(s, undefined, { type: 'join', name: 'Ghost' }, ctx), false);
   assert.ok(act(s, 'sim-Anna', { type: 'join', name: 'Anna' }, ctx));
 });

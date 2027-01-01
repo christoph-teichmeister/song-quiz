@@ -68,7 +68,7 @@ function render() {
     const left = Math.max(0, Math.min(SECONDS, (v.until - Date.now()) / 1000)); // needs roughly right clocks on both devices; only the bar
     h = `${head()}<div class=hdr><span>${t('q.gameOf', { n: v.i + 1, m: v.n })}</span><span>${t('q.points', { n: num(v.value) })}</span></div>
       ${q ? `<div class=cdp><div><i style="animation-duration:${SECONDS}s;animation-delay:-${SECONDS - left}s"></i></div></div>` : ''}
-      <div class=qtext>${esc(v.text)}</div>${v.five ? fiveBody(q) : classicBody(q)}${q && v.host ? button(sure === drawnFor ? t('q.sureClose') : t('q.revealHost', { label: t(v.five ? 'q.closeAnswers' : 'q.reveal') }), 'reveal', 'ghost') : ''}`;
+      <div class=qtext>${esc(v.text)}</div>${v.five ? fiveBody(q) : classicBody(q)}${q && v.host ? button(sure === drawnFor && !v.answer ? t('q.sureClose') : t('q.revealHost', { label: t(v.five ? 'q.closeAnswers' : 'q.reveal') }), 'reveal', 'ghost') : ''}`;
   }
   const key = h.replace(/animation-delay:[^"]*/, '');
   if (key === lastKey) return;
@@ -111,7 +111,7 @@ $('main').addEventListener('pointermove', (e) => {
   strokes[strokes.length - 1] += `L${x} ${y}`;
   paint();
 });
-for (const type of ['pointerup', 'pointercancel']) $('main').addEventListener(type, (e) => { if (pen?.id === e.pointerId) pen = null; });
+for (const type of ['pointerup', 'pointercancel']) $('main').addEventListener(type, (e) => { if (pen?.id !== e.pointerId) return; pen = null; if (warn === 'q.drawFirst') { warn = ''; render(); } });
 
 $('main').addEventListener('click', (e) => {
   if (e.target.closest('summary')) { howOpen = !e.target.closest('details').open; return; }
